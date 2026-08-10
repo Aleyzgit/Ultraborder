@@ -5,6 +5,7 @@ import de.ultraborder.model.BorderShape;
 import de.ultraborder.model.WallDefinition;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,6 +36,22 @@ class GeometryTest {
         WallDefinition wall = new WallDefinition("test", "world", 0, 50, 0, 10, 70, 0, false, false, true);
         assertTrue(Geometry.crosses(wall, 5, 60, -2, 5, 60, 2));
         assertFalse(Geometry.crosses(wall, 5, 80, -2, 5, 80, 2));
+    }
+
+    @Test void clampsEntityInsideCircularBorder() {
+        BorderDefinition circle = new BorderDefinition("world", BorderShape.CIRCLE, 10, -5, 10, true);
+        Geometry.Point2 result = Geometry.clampInside(circle, 30, -5, 1);
+        assertEquals(19, result.x(), 1.0e-9);
+        assertEquals(-5, result.z(), 1.0e-9);
+        assertTrue(Geometry.isInside(circle, result.x(), result.z(), 1));
+    }
+
+    @Test void clampsEntityInsideSquareBorder() {
+        BorderDefinition square = new BorderDefinition("world", BorderShape.SQUARE, 10, -5, 10, true);
+        Geometry.Point2 result = Geometry.clampInside(square, 30, -30, 2);
+        assertEquals(18, result.x(), 1.0e-9);
+        assertEquals(-13, result.z(), 1.0e-9);
+        assertTrue(Geometry.isInside(square, result.x(), result.z(), 2));
     }
 
     private static WallDefinition wall(boolean infiniteWidth, boolean infiniteHeight) {

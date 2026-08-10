@@ -19,6 +19,23 @@ public final class Geometry {
         return Math.abs(dx) <= allowed && Math.abs(dz) <= allowed;
     }
 
+    public static Point2 clampInside(BorderDefinition border, double x, double z, double margin) {
+        double allowed = Math.max(0, border.radius() - margin);
+        double dx = x - border.centerX();
+        double dz = z - border.centerZ();
+        if (border.shape() == BorderShape.SQUARE) {
+            return new Point2(border.centerX() + clamp(dx, -allowed, allowed),
+                border.centerZ() + clamp(dz, -allowed, allowed));
+        }
+
+        double distance = Math.hypot(dx, dz);
+        if (distance <= allowed || distance < EPSILON) return new Point2(x, z);
+        double scale = allowed / distance;
+        return new Point2(border.centerX() + dx * scale, border.centerZ() + dz * scale);
+    }
+
+    public record Point2(double x, double z) {}
+
     public static boolean crosses(WallDefinition wall,
                                   double fromX, double fromY, double fromZ,
                                   double toX, double toY, double toZ) {
@@ -55,6 +72,10 @@ public final class Geometry {
         double dx = wall.x2() - wall.x1();
         double dz = wall.z2() - wall.z1();
         return ((x - wall.x1()) * dx + (z - wall.z1()) * dz) / (dx * dx + dz * dz);
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private static double cross(double ax, double az, double bx, double bz) {

@@ -9,6 +9,8 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - Finite or infinite width and finite or full-world height.
 - Two-sided wall collision for normal movement in Survival and Adventure mode.
 - Creative and Spectator players may pass through walls, and teleports may cross them in every game mode.
+- Fast vehicles are returned inside the world border without intentionally ejecting their passengers.
+- Optional prevention and correction of non-player entities outside the world border.
 - Bypass permission: `ultraborder.bypass`.
 - With the client mod: GPU-rendered surfaces using Minecraft's animated vanilla world-border texture and rendering pipeline.
 - Rendering up to the client's effective render distance, independent of entity distance and particles.
@@ -55,6 +57,27 @@ The setting can also be changed while the server is running:
 ```
 
 This command saves the new value to the configuration file.
+
+## World-Border Entity Control
+
+Entity handling applies only to the configured world border and never to custom walls:
+
+```yaml
+world-border-entities:
+  enabled: true
+  prevent-spawns-outside: true
+  keep-entities-inside: true
+  scan-interval-ticks: 10
+  extra-margin: 0.1
+```
+
+- `enabled`: master switch for all world-border entity handling.
+- `prevent-spawns-outside`: cancels non-player entity spawns outside the border.
+- `keep-entities-inside`: immediately returns moving vehicles and periodically returns other loaded entities.
+- `scan-interval-ticks`: interval used to check loaded non-player entities. Vehicle movement is checked immediately.
+- `extra-margin`: additional distance kept between an entity's bounding box and the border.
+
+Paper keeps vehicle passengers attached during border correction. A compatible fallback is used on Bukkit-based servers without Paper's passenger-retention teleport flag.
 
 ## Commands
 

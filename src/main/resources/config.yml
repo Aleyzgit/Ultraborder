@@ -10,6 +10,13 @@ rendering:
     green: 160
     blue: 255
 
+world-border-entities:
+  enabled: true
+  prevent-spawns-outside: true
+  keep-entities-inside: true
+  scan-interval-ticks: 10
+  extra-margin: 0.1
+
 client-mod:
   required: false
   handshake-timeout-ticks: 100

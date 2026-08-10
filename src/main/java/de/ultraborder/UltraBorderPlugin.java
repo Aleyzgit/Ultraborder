@@ -2,6 +2,7 @@ package de.ultraborder;
 
 import de.ultraborder.command.UltraBorderCommand;
 import de.ultraborder.listener.BoundaryListener;
+import de.ultraborder.listener.EntityBoundaryListener;
 import de.ultraborder.network.ModBridge;
 import de.ultraborder.render.BorderRenderer;
 import de.ultraborder.storage.BorderStore;
@@ -12,6 +13,7 @@ public final class UltraBorderPlugin extends JavaPlugin {
     private BorderStore store;
     private BorderRenderer renderer;
     private ModBridge modBridge;
+    private EntityBoundaryListener entityBoundaryListener;
 
     @Override
     public void onEnable() {
@@ -26,13 +28,17 @@ public final class UltraBorderPlugin extends JavaPlugin {
         if (command == null) throw new IllegalStateException("Befehl ultraborder fehlt in plugin.yml");
         command.setExecutor(handler);
         command.setTabCompleter(handler);
-        getServer().getPluginManager().registerEvents(new BoundaryListener(store), this);
+        getServer().getPluginManager().registerEvents(new BoundaryListener(this, store), this);
+        entityBoundaryListener = new EntityBoundaryListener(this, store);
+        getServer().getPluginManager().registerEvents(entityBoundaryListener, this);
+        entityBoundaryListener.start();
         renderer.start();
         getLogger().info("UltraBorder ist aktiv: " + store.borders().size() + " Borders, " + store.walls().size() + " Walls.");
     }
 
     @Override
     public void onDisable() {
+        if (entityBoundaryListener != null) entityBoundaryListener.stop();
         if (modBridge != null) modBridge.stop();
         if (renderer != null) renderer.stop();
         if (store != null) store.save();

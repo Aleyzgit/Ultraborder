@@ -2,6 +2,22 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.1.0 - 2026-08-10
+
+### Added
+
+- Configurable prevention of non-player entity spawns outside custom world borders.
+- Immediate world-border correction for fast vehicles such as boosted boats.
+- Periodic correction for other loaded entities, including fish and dropped entities.
+- Bounding-box-aware safety margins for circular and square borders.
+- Configuration switches for entity handling, spawn prevention, containment, scan interval, and margin.
+
+### Changed
+
+- Mounted players are no longer corrected separately when their managed vehicle reaches the world border.
+- Paper vehicle teleports retain passengers; Bukkit-based servers use a passenger restoration fallback.
+- Entity handling affects world borders only and does not change wall behavior.
+
 ## 1.0.1 - 2026-08-10
 
 ### Changed

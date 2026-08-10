@@ -1,5 +1,6 @@
 package de.ultraborder.listener;
 
+import de.ultraborder.UltraBorderPlugin;
 import de.ultraborder.geometry.Geometry;
 import de.ultraborder.model.BorderDefinition;
 import de.ultraborder.model.WallDefinition;
@@ -15,9 +16,11 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 
 public final class BoundaryListener implements Listener {
     private static final double PLAYER_MARGIN = 0.31;
+    private final UltraBorderPlugin plugin;
     private final BorderStore store;
 
-    public BoundaryListener(BorderStore store) {
+    public BoundaryListener(UltraBorderPlugin plugin, BorderStore store) {
+        this.plugin = plugin;
         this.store = store;
     }
 
@@ -35,8 +38,11 @@ public final class BoundaryListener implements Listener {
     }
 
     private boolean blocked(Player player, Location from, Location to) {
-        if (from.getWorld() != to.getWorld()) return borderBlocksDestination(to);
-        if (borderBlocksDestination(to)) return true;
+        boolean vehicleIsManaged = player.isInsideVehicle()
+            && plugin.getConfig().getBoolean("world-border-entities.enabled", true)
+            && plugin.getConfig().getBoolean("world-border-entities.keep-entities-inside", true);
+        if (from.getWorld() != to.getWorld()) return !vehicleIsManaged && borderBlocksDestination(to);
+        if (!vehicleIsManaged && borderBlocksDestination(to)) return true;
         if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
             for (WallDefinition wall : store.walls(to.getWorld().getName())) {
                 if (wall.enabled() && Geometry.crosses(wall, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ())) {
