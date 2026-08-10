@@ -1,0 +1,53 @@
+package de.ultraborder;
+
+import de.ultraborder.command.UltraBorderCommand;
+import de.ultraborder.listener.BoundaryListener;
+import de.ultraborder.network.ModBridge;
+import de.ultraborder.render.BorderRenderer;
+import de.ultraborder.storage.BorderStore;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class UltraBorderPlugin extends JavaPlugin {
+    private BorderStore store;
+    private BorderRenderer renderer;
+    private ModBridge modBridge;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        store = new BorderStore(this);
+        store.load();
+        renderer = new BorderRenderer(this, store);
+        modBridge = new ModBridge(this, store);
+        modBridge.start();
+        UltraBorderCommand handler = new UltraBorderCommand(this, store);
+        PluginCommand command = getCommand("ultraborder");
+        if (command == null) throw new IllegalStateException("Befehl ultraborder fehlt in plugin.yml");
+        command.setExecutor(handler);
+        command.setTabCompleter(handler);
+        getServer().getPluginManager().registerEvents(new BoundaryListener(store), this);
+        renderer.start();
+        getLogger().info("UltraBorder ist aktiv: " + store.borders().size() + " Borders, " + store.walls().size() + " Walls.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (modBridge != null) modBridge.stop();
+        if (renderer != null) renderer.stop();
+        if (store != null) store.save();
+    }
+
+    public void reloadEverything() {
+        reloadConfig();
+        store.load();
+        renderer.start();
+        modBridge.syncAll();
+    }
+
+    public ModBridge modBridge() { return modBridge; }
+
+    public void clearVisualBorders() {
+        renderer.start();
+    }
+}

@@ -1,0 +1,12 @@
+.gradle/
+build/
+target/
+client-mod/.gradle/
+client-mod/build/
+.tools/
+.inspect/
+gradle-*-bin.zip
+patches/
+server-mod-integration*.patch
+*.iml
+.idea/

@@ -1,0 +1,63 @@
+package de.ultraborder.geometry;
+
+import de.ultraborder.model.BorderDefinition;
+import de.ultraborder.model.BorderShape;
+import de.ultraborder.model.WallDefinition;
+
+public final class Geometry {
+    private static final double EPSILON = 1.0e-9;
+
+    private Geometry() {}
+
+    public static boolean isInside(BorderDefinition border, double x, double z, double margin) {
+        double allowed = Math.max(0, border.radius() - margin);
+        double dx = x - border.centerX();
+        double dz = z - border.centerZ();
+        if (border.shape() == BorderShape.CIRCLE) {
+            return dx * dx + dz * dz <= allowed * allowed;
+        }
+        return Math.abs(dx) <= allowed && Math.abs(dz) <= allowed;
+    }
+
+    public static boolean crosses(WallDefinition wall,
+                                  double fromX, double fromY, double fromZ,
+                                  double toX, double toY, double toZ) {
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        double fromSide = cross(dx, dz, fromX - wall.x1(), fromZ - wall.z1());
+        double toSide = cross(dx, dz, toX - wall.x1(), toZ - wall.z1());
+
+        if (Math.abs(fromSide) < EPSILON && Math.abs(toSide) < EPSILON) return false;
+        if (fromSide * toSide > 0) return false;
+
+        double denominator = fromSide - toSide;
+        if (Math.abs(denominator) < EPSILON) return false;
+        double movementT = fromSide / denominator;
+        if (movementT < 0 || movementT > 1) return false;
+
+        double hitX = fromX + (toX - fromX) * movementT;
+        double hitY = fromY + (toY - fromY) * movementT;
+        double hitZ = fromZ + (toZ - fromZ) * movementT;
+
+        if (!wall.infiniteHeight()) {
+            double minY = Math.min(wall.y1(), wall.y2());
+            double maxY = Math.max(wall.y1(), wall.y2()) + 1.0;
+            if (hitY < minY || hitY > maxY) return false;
+        }
+
+        if (wall.infiniteWidth()) return true;
+        double lengthSquared = dx * dx + dz * dz;
+        double segmentT = ((hitX - wall.x1()) * dx + (hitZ - wall.z1()) * dz) / lengthSquared;
+        return segmentT >= 0 && segmentT <= 1;
+    }
+
+    public static double projection(WallDefinition wall, double x, double z) {
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        return ((x - wall.x1()) * dx + (z - wall.z1()) * dz) / (dx * dx + dz * dz);
+    }
+
+    private static double cross(double ax, double az, double bx, double bz) {
+        return ax * bz - az * bx;
+    }
+}

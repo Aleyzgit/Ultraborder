@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "ultraborder-client",
+  "version": "${version}",
+  "name": "UltraBorder Client",
+  "description": "Rendert UltraBorder-Kreise und Walls mit der Vanilla-Worldborder-Textur.",
+  "icon": "assets/ultraborder-client/icon.png",
+  "authors": ["UltraBorder"],
+  "license": "CC-BY-4.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.ultraborder.client.UltraBorderClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "=1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
