@@ -7,7 +7,8 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - One custom border per world: `circle` or `square`, with a configurable center and radius.
 - Any number of named straight or diagonal walls per world.
 - Finite or infinite width and finite or full-world height.
-- Two-sided collision for movement and teleports.
+- Two-sided wall collision for normal movement in Survival and Adventure mode.
+- Creative and Spectator players may pass through walls, and teleports may cross them in every game mode.
 - Bypass permission: `ultraborder.bypass`.
 - With the client mod: GPU-rendered surfaces using Minecraft's animated vanilla world-border texture and rendering pipeline.
 - Rendering up to the client's effective render distance, independent of entity distance and particles.

@@ -4,6 +4,7 @@ import de.ultraborder.geometry.Geometry;
 import de.ultraborder.model.BorderDefinition;
 import de.ultraborder.model.WallDefinition;
 import de.ultraborder.storage.BorderStore;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,15 +31,17 @@ public final class BoundaryListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         if (event.getTo() == null || event.getPlayer().hasPermission("ultraborder.bypass")) return;
-        if (blocked(event.getPlayer(), event.getFrom(), event.getTo())) event.setCancelled(true);
+        if (borderBlocksDestination(event.getTo())) event.setCancelled(true);
     }
 
     private boolean blocked(Player player, Location from, Location to) {
         if (from.getWorld() != to.getWorld()) return borderBlocksDestination(to);
         if (borderBlocksDestination(to)) return true;
-        for (WallDefinition wall : store.walls(to.getWorld().getName())) {
-            if (wall.enabled() && Geometry.crosses(wall, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ())) {
-                return true;
+        if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+            for (WallDefinition wall : store.walls(to.getWorld().getName())) {
+                if (wall.enabled() && Geometry.crosses(wall, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ())) {
+                    return true;
+                }
             }
         }
         return false;
