@@ -2,6 +2,22 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.1.1 - 2026-08-10
+
+### Fixed
+
+- Prevented players from placing boats, minecarts, and other placeable entities through custom walls.
+- Prevented entering vehicles and interacting with entities through custom walls.
+- Prevented occupied and unoccupied vehicles from crossing custom walls.
+- Prevented pistons from pushing or pulling blocks through custom walls.
+- Prevented dispensers from dispensing through custom walls.
+- Vehicle wall correction now moves the vehicle and its passengers together instead of correcting the rider separately.
+
+### Preserved
+
+- Creative players, Spectators, and players with `ultraborder.bypass` can still bypass walls.
+- Teleports across custom walls remain allowed.
+
 ## 1.1.0 - 2026-08-10
 
 ### Added

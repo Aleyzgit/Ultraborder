@@ -2,6 +2,13 @@
 
 All notable changes to the UltraBorder Fabric client mod are documented in this file.
 
+## 1.1.1 - 2026-08-10
+
+### Changed
+
+- Client-mod version synchronized with server plugin release 1.1.1.
+- No client-side rendering or network protocol changes were required for the wall exploit fixes.
+
 ## 1.1.0 - 2026-08-10
 
 ### Changed

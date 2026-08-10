@@ -31,13 +31,15 @@ public final class EntityBoundaryListener implements Listener {
 
     private final UltraBorderPlugin plugin;
     private final BorderStore store;
+    private final WallProtectionListener wallProtection;
     private final Set<UUID> correcting = new HashSet<>();
     private BukkitTask scanTask;
     private long scanTicks;
 
-    public EntityBoundaryListener(UltraBorderPlugin plugin, BorderStore store) {
+    public EntityBoundaryListener(UltraBorderPlugin plugin, BorderStore store, WallProtectionListener wallProtection) {
         this.plugin = plugin;
         this.store = store;
+        this.wallProtection = wallProtection;
     }
 
     public void start() {
@@ -62,9 +64,13 @@ public final class EntityBoundaryListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onVehicleMove(VehicleMoveEvent event) {
-        if (!containmentEnabled()) return;
         Vehicle vehicle = event.getVehicle();
-        if (correcting.contains(vehicle.getUniqueId()) || hasBypassPassenger(vehicle)) return;
+        if (correcting.contains(vehicle.getUniqueId())) return;
+        if (!hasWallBypassPassenger(vehicle) && wallProtection.crossesWall(event.getFrom(), event.getTo())) {
+            returnInside(vehicle, event.getFrom().clone());
+            return;
+        }
+        if (!containmentEnabled() || hasBypassPassenger(vehicle)) return;
         BorderDefinition border = activeBorder(event.getTo().getWorld());
         if (border == null || inside(border, vehicle, event.getTo())) return;
 
@@ -160,6 +166,14 @@ public final class EntityBoundaryListener implements Listener {
 
     private boolean containmentEnabled() {
         return enabled() && plugin.getConfig().getBoolean(CONFIG_ROOT + ".keep-entities-inside", true);
+    }
+
+    private static boolean hasWallBypassPassenger(Entity entity) {
+        for (Entity passenger : entity.getPassengers()) {
+            if (passenger instanceof Player player && WallProtectionListener.canBypass(player)) return true;
+            if (hasWallBypassPassenger(passenger)) return true;
+        }
+        return false;
     }
 
     private static boolean hasBypassPassenger(Entity entity) {

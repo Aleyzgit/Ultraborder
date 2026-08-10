@@ -43,7 +43,7 @@ public final class BoundaryListener implements Listener {
             && plugin.getConfig().getBoolean("world-border-entities.keep-entities-inside", true);
         if (from.getWorld() != to.getWorld()) return !vehicleIsManaged && borderBlocksDestination(to);
         if (!vehicleIsManaged && borderBlocksDestination(to)) return true;
-        if (player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+        if (!player.isInsideVehicle() && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
             for (WallDefinition wall : store.walls(to.getWorld().getName())) {
                 if (wall.enabled() && Geometry.crosses(wall, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ())) {
                     return true;

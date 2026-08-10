@@ -1,5 +1,5 @@
 name: UltraBorder
-version: '1.1.0'
+version: '1.1.1'
 main: de.ultraborder.UltraBorderPlugin
 api-version: '1.21.11'
 description: Runde und quadratische Worldborders sowie beliebig ausgerichtete Wände.

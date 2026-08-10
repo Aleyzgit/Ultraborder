@@ -3,6 +3,7 @@ package de.ultraborder;
 import de.ultraborder.command.UltraBorderCommand;
 import de.ultraborder.listener.BoundaryListener;
 import de.ultraborder.listener.EntityBoundaryListener;
+import de.ultraborder.listener.WallProtectionListener;
 import de.ultraborder.network.ModBridge;
 import de.ultraborder.render.BorderRenderer;
 import de.ultraborder.storage.BorderStore;
@@ -29,7 +30,9 @@ public final class UltraBorderPlugin extends JavaPlugin {
         command.setExecutor(handler);
         command.setTabCompleter(handler);
         getServer().getPluginManager().registerEvents(new BoundaryListener(this, store), this);
-        entityBoundaryListener = new EntityBoundaryListener(this, store);
+        WallProtectionListener wallProtection = new WallProtectionListener(store);
+        getServer().getPluginManager().registerEvents(wallProtection, this);
+        entityBoundaryListener = new EntityBoundaryListener(this, store, wallProtection);
         getServer().getPluginManager().registerEvents(entityBoundaryListener, this);
         entityBoundaryListener.start();
         renderer.start();
