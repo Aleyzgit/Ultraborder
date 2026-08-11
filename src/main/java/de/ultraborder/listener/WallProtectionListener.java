@@ -114,14 +114,18 @@ public final class WallProtectionListener implements Listener {
     }
 
     public boolean crossesWall(Location from, Location to, double endpointMargin) {
-        if (from.getWorld() == null || from.getWorld() != to.getWorld()) return false;
+        return collidingWall(from, to, endpointMargin) != null;
+    }
+
+    public WallDefinition collidingWall(Location from, Location to, double clearance) {
+        if (from.getWorld() == null || from.getWorld() != to.getWorld()) return null;
         for (WallDefinition wall : store.walls(from.getWorld().getName())) {
-            if (wall.enabled() && Geometry.crosses(wall,
-                from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), endpointMargin)) {
-                return true;
+            if (wall.enabled() && Geometry.collides(wall,
+                from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), clearance)) {
+                return wall;
             }
         }
-        return false;
+        return null;
     }
 
     public static boolean canBypass(Player player) {

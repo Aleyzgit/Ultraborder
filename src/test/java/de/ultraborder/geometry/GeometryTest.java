@@ -44,6 +44,20 @@ class GeometryTest {
         assertTrue(Geometry.crosses(wall(false, true), 5, 64, -100, 5, 64, 100, 0.31));
     }
 
+    @Test void clearanceZoneBlocksApproachButAllowsSlidingAndRetreat() {
+        WallDefinition wall = wall(false, true);
+        assertTrue(Geometry.collides(wall, 5, 64, 1, 5, 64, 0.2, 0.41));
+        assertTrue(Geometry.collides(wall, 5, 64, 0.2, 5, 64, -0.2, 0.41));
+        assertFalse(Geometry.collides(wall, 5, 64, 0.2, 6, 64, 0.2, 0.41));
+        assertFalse(Geometry.collides(wall, 5, 64, 0.2, 5, 64, 0.3, 0.41));
+    }
+
+    @Test void clearanceZoneSealsAWorldBorderIntersectionAtWallEnd() {
+        WallDefinition wall = wall(false, true);
+        assertTrue(Geometry.collides(wall, 10.35, 64, 1, 10.35, 64, 0.2, 0.41));
+        assertFalse(Geometry.collides(wall, 10.5, 64, 1, 10.5, 64, 0.2, 0.41));
+    }
+
     @Test void finiteHeightAllowsMovementAboveWall() {
         WallDefinition wall = new WallDefinition("test", "world", 0, 50, 0, 10, 70, 0, false, false, true);
         assertTrue(Geometry.crosses(wall, 5, 60, -2, 5, 60, 2));

@@ -13,6 +13,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.util.Vector;
 
 public final class BoundaryListener implements Listener {
     private static final double PLAYER_MARGIN = 0.31;
@@ -32,9 +33,11 @@ public final class BoundaryListener implements Listener {
         boolean clampedToBorder = !managedVehicle(player) && borderBlocksDestination(destination);
         if (clampedToBorder) destination = clampInsideBorder(destination);
 
-        if (!samePosition(event.getFrom(), destination)
-            && wallBlocks(player, event.getFrom(), destination)) {
+        WallDefinition collision = samePosition(event.getFrom(), destination)
+            ? null : wallCollision(player, event.getFrom(), destination);
+        if (collision != null) {
             event.setTo(event.getFrom());
+            repel(player, collision, event.getFrom(), destination);
         } else if (clampedToBorder) {
             event.setTo(destination);
         }
@@ -46,17 +49,34 @@ public final class BoundaryListener implements Listener {
         if (borderBlocksDestination(event.getTo())) event.setCancelled(true);
     }
 
-    private boolean wallBlocks(Player player, Location from, Location to) {
-        if (from.getWorld() != to.getWorld()) return false;
+    private WallDefinition wallCollision(Player player, Location from, Location to) {
+        if (from.getWorld() != to.getWorld()) return null;
         if (!player.isInsideVehicle() && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
             for (WallDefinition wall : store.walls(to.getWorld().getName())) {
-                if (wall.enabled() && Geometry.crosses(wall,
-                    from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), PLAYER_MARGIN)) {
-                    return true;
+                if (wall.enabled() && Geometry.collides(wall,
+                    from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), wallClearance())) {
+                    return wall;
                 }
             }
         }
-        return false;
+        return null;
+    }
+
+    private void repel(Player player, WallDefinition wall, Location from, Location attempted) {
+        Geometry.Point2 normal = Geometry.outwardNormal(wall, from.getX(), from.getZ(),
+            attempted.getX(), attempted.getZ());
+        Vector velocity = player.getVelocity();
+        double outwardSpeed = velocity.getX() * normal.x() + velocity.getZ() * normal.z();
+        double knockback = Math.max(0.0, plugin.getConfig().getDouble("wall-physics.knockback", 0.45));
+        double addition = Math.max(0.0, knockback - outwardSpeed);
+        velocity.setX(velocity.getX() + normal.x() * addition);
+        velocity.setZ(velocity.getZ() + normal.z() * addition);
+        player.setVelocity(velocity);
+    }
+
+    private double wallClearance() {
+        return PLAYER_MARGIN
+            + Math.max(0.0, plugin.getConfig().getDouble("wall-physics.extra-clearance", 0.1));
     }
 
     private boolean managedVehicle(Player player) {

@@ -17,6 +17,11 @@ world-border-entities:
   scan-interval-ticks: 10
   extra-margin: 0.1
 
+wall-physics:
+  extra-clearance: 0.1
+  knockback: 0.45
+  track-non-living-entities: true
+
 client-mod:
   required: false
   handshake-timeout-ticks: 100

@@ -36,6 +36,66 @@ public final class Geometry {
 
     public record Point2(double x, double z) {}
 
+    public static boolean collides(WallDefinition wall,
+                                   double fromX, double fromY, double fromZ,
+                                   double toX, double toY, double toZ,
+                                   double clearance) {
+        double safeClearance = Math.max(0.0, clearance);
+        if (safeClearance < EPSILON) {
+            return crosses(wall, fromX, fromY, fromZ, toX, toY, toZ);
+        }
+        if (!wall.infiniteHeight()) {
+            double minY = Math.min(wall.y1(), wall.y2());
+            double maxY = Math.max(wall.y1(), wall.y2()) + 1.0;
+            if (Math.max(fromY, toY) < minY || Math.min(fromY, toY) > maxY) return false;
+        }
+
+        double length = Math.hypot(wall.x2() - wall.x1(), wall.z2() - wall.z1());
+        if (length < EPSILON) return false;
+        double fromDistance = signedDistance(wall, fromX, fromZ);
+        double toDistance = signedDistance(wall, toX, toZ);
+
+        if (fromDistance * toDistance <= 0.0
+            && crosses(wall, fromX, fromY, fromZ, toX, toY, toZ, safeClearance)) {
+            return true;
+        }
+
+        double toProjection = projectionBlocks(wall, toX, toZ);
+        boolean toWithinWidth = wall.infiniteWidth()
+            || (toProjection >= -safeClearance && toProjection <= length + safeClearance);
+        if (!toWithinWidth || Math.abs(toDistance) >= safeClearance) return false;
+
+        double fromProjection = projectionBlocks(wall, fromX, fromZ);
+        boolean fromWithinWidth = wall.infiniteWidth()
+            || (fromProjection >= -safeClearance && fromProjection <= length + safeClearance);
+        boolean fromInsideZone = fromWithinWidth && Math.abs(fromDistance) < safeClearance;
+        if (!fromInsideZone) return true;
+
+        boolean sameSide = fromDistance * toDistance >= 0.0;
+        boolean movingAwayOrParallel = Math.abs(toDistance) + EPSILON >= Math.abs(fromDistance);
+        return !sameSide || !movingAwayOrParallel;
+    }
+
+    public static double signedDistance(WallDefinition wall, double x, double z) {
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        double length = Math.hypot(dx, dz);
+        if (length < EPSILON) return 0.0;
+        return cross(dx, dz, x - wall.x1(), z - wall.z1()) / length;
+    }
+
+    public static Point2 outwardNormal(WallDefinition wall, double fromX, double fromZ,
+                                       double attemptedX, double attemptedZ) {
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        double length = Math.hypot(dx, dz);
+        if (length < EPSILON) return new Point2(0.0, 0.0);
+        double side = signedDistance(wall, fromX, fromZ);
+        if (Math.abs(side) < EPSILON) side = -signedDistance(wall, attemptedX, attemptedZ);
+        double direction = side < 0.0 ? -1.0 : 1.0;
+        return new Point2(-dz / length * direction, dx / length * direction);
+    }
+
     public static boolean crosses(WallDefinition wall,
                                   double fromX, double fromY, double fromZ,
                                   double toX, double toY, double toZ) {
@@ -81,6 +141,14 @@ public final class Geometry {
         double dx = wall.x2() - wall.x1();
         double dz = wall.z2() - wall.z1();
         return ((x - wall.x1()) * dx + (z - wall.z1()) * dz) / (dx * dx + dz * dz);
+    }
+
+    private static double projectionBlocks(WallDefinition wall, double x, double z) {
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        double length = Math.hypot(dx, dz);
+        if (length < EPSILON) return 0.0;
+        return ((x - wall.x1()) * dx + (z - wall.z1()) * dz) / length;
     }
 
     private static double clamp(double value, double min, double max) {

@@ -3,12 +3,14 @@ package de.ultraborder.listener;
 import de.ultraborder.UltraBorderPlugin;
 import de.ultraborder.geometry.Geometry;
 import de.ultraborder.model.BorderDefinition;
+import de.ultraborder.model.WallDefinition;
 import de.ultraborder.storage.BorderStore;
 import io.papermc.paper.event.entity.EntityMoveEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
@@ -23,8 +25,10 @@ import org.bukkit.util.Vector;
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -35,6 +39,7 @@ public final class EntityBoundaryListener implements Listener {
     private final BorderStore store;
     private final WallProtectionListener wallProtection;
     private final Set<UUID> correcting = new HashSet<>();
+    private final Map<UUID, Location> lastWallLocations = new HashMap<>();
     private BukkitTask scanTask;
     private long scanTicks;
 
@@ -53,6 +58,7 @@ public final class EntityBoundaryListener implements Listener {
         if (scanTask != null) scanTask.cancel();
         scanTask = null;
         correcting.clear();
+        lastWallLocations.clear();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -72,7 +78,22 @@ public final class EntityBoundaryListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLivingEntityMove(EntityMoveEvent event) {
         if (event.getEntity() instanceof Player) return;
-        protectMovingEntity(event.getEntity(), event.getFrom(), event.getTo());
+        Entity entity = event.getEntity();
+        if (correcting.contains(entity.getUniqueId())) return;
+        WallDefinition wall = hasWallBypassPassenger(entity) ? null
+            : wallProtection.collidingWall(event.getFrom(), event.getTo(), wallMargin(entity));
+        if (wall != null) {
+            event.setCancelled(true);
+            repelFromWall(entity, wall, event.getFrom(), event.getTo());
+            return;
+        }
+        if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
+        BorderDefinition border = activeBorder(event.getTo().getWorld());
+        if (border == null || inside(border, entity, event.getTo())) return;
+        Location safe = safeLocation(border, entity, event.getTo());
+        safe.setY(event.getFrom().getY());
+        entity.setVelocity(new Vector());
+        event.setTo(safe);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -80,7 +101,7 @@ public final class EntityBoundaryListener implements Listener {
         Entity entity = event.getEntity();
         if (entity instanceof Player || correcting.contains(entity.getUniqueId())) return;
         if (!hasWallBypassPassenger(entity)
-            && wallProtection.crossesWall(event.getFrom(), event.getTo(), margin(entity))) {
+            && wallProtection.crossesWall(event.getFrom(), event.getTo(), wallMargin(entity))) {
             event.setCancelled(true);
             return;
         }
@@ -90,6 +111,7 @@ public final class EntityBoundaryListener implements Listener {
     }
 
     private void scanLoadedEntities() {
+        scanNonLivingWallEntities();
         if (!containmentEnabled()) return;
         long interval = Math.max(1L, plugin.getConfig().getLong(CONFIG_ROOT + ".scan-interval-ticks", 10L));
         if (++scanTicks % interval != 0L) return;
@@ -107,6 +129,33 @@ public final class EntityBoundaryListener implements Listener {
         }
     }
 
+    private void scanNonLivingWallEntities() {
+        if (!plugin.getConfig().getBoolean("wall-physics.track-non-living-entities", true)) {
+            lastWallLocations.clear();
+            return;
+        }
+        Set<UUID> seen = new HashSet<>();
+        for (World world : Bukkit.getWorlds()) {
+            boolean hasWalls = store.walls(world.getName()).stream().anyMatch(WallDefinition::enabled);
+            if (!hasWalls) continue;
+            for (Entity entity : world.getEntities()) {
+                if (entity instanceof Player || entity instanceof LivingEntity || entity instanceof Vehicle
+                    || entity.getVehicle() != null || !entity.isValid() || correcting.contains(entity.getUniqueId())
+                    || hasWallBypassPassenger(entity)) continue;
+                UUID id = entity.getUniqueId();
+                seen.add(id);
+                Location current = entity.getLocation().clone();
+                Location previous = lastWallLocations.put(id, current);
+                if (previous == null || previous.getWorld() != current.getWorld()) continue;
+                WallDefinition wall = wallProtection.collidingWall(previous, current, wallMargin(entity));
+                if (wall == null) continue;
+                lastWallLocations.put(id, previous.clone());
+                returnFromWall(entity, wall, previous, current);
+            }
+        }
+        lastWallLocations.keySet().retainAll(seen);
+    }
+
     private void returnInside(Entity entity, Location destination) {
         UUID id = entity.getUniqueId();
         if (!correcting.add(id)) return;
@@ -120,9 +169,10 @@ public final class EntityBoundaryListener implements Listener {
 
     private void protectMovingEntity(Entity entity, Location from, Location to) {
         if (correcting.contains(entity.getUniqueId())) return;
-        if (!hasWallBypassPassenger(entity)
-            && wallProtection.crossesWall(from, to, margin(entity))) {
-            returnInside(entity, from.clone());
+        WallDefinition wall = hasWallBypassPassenger(entity) ? null
+            : wallProtection.collidingWall(from, to, wallMargin(entity));
+        if (wall != null) {
+            returnFromWall(entity, wall, from, to);
             return;
         }
         if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
@@ -132,6 +182,29 @@ public final class EntityBoundaryListener implements Listener {
         Location safe = safeLocation(border, entity, to);
         safe.setY(from.getY());
         returnInside(entity, safe);
+    }
+
+    private void returnFromWall(Entity entity, WallDefinition wall, Location from, Location attempted) {
+        Location safe = from.clone();
+        returnInside(entity, safe);
+        repelFromWall(entity, wall, from, attempted);
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!entity.isValid()) return;
+            returnInside(entity, safe);
+            repelFromWall(entity, wall, from, attempted);
+        });
+    }
+
+    private void repelFromWall(Entity entity, WallDefinition wall, Location from, Location attempted) {
+        Geometry.Point2 normal = Geometry.outwardNormal(wall, from.getX(), from.getZ(),
+            attempted.getX(), attempted.getZ());
+        Vector velocity = entity.getVelocity();
+        double outwardSpeed = velocity.getX() * normal.x() + velocity.getZ() * normal.z();
+        double strength = Math.max(0.0, plugin.getConfig().getDouble("wall-physics.knockback", 0.45));
+        double addition = Math.max(0.0, strength - outwardSpeed);
+        velocity.setX(velocity.getX() + normal.x() * addition);
+        velocity.setZ(velocity.getZ() + normal.z() * addition);
+        entity.setVelocity(velocity);
     }
 
     private boolean teleportRetainingPassengers(Entity entity, Location destination) {
@@ -165,7 +238,7 @@ public final class EntityBoundaryListener implements Listener {
     }
 
     private Location safeLocation(BorderDefinition border, Entity entity, Location source) {
-        Geometry.Point2 point = Geometry.clampInside(border, source.getX(), source.getZ(), margin(entity));
+        Geometry.Point2 point = Geometry.clampInside(border, source.getX(), source.getZ(), borderMargin(entity));
         Location safe = source.clone();
         safe.setX(point.x());
         safe.setZ(point.z());
@@ -173,11 +246,16 @@ public final class EntityBoundaryListener implements Listener {
     }
 
     private boolean inside(BorderDefinition border, Entity entity, Location location) {
-        return Geometry.isInside(border, location.getX(), location.getZ(), margin(entity));
+        return Geometry.isInside(border, location.getX(), location.getZ(), borderMargin(entity));
     }
 
-    private double margin(Entity entity) {
+    private double borderMargin(Entity entity) {
         double extra = Math.max(0.0, plugin.getConfig().getDouble(CONFIG_ROOT + ".extra-margin", 0.1));
+        return Math.max(entity.getBoundingBox().getWidthX(), entity.getBoundingBox().getWidthZ()) * 0.5 + extra;
+    }
+
+    private double wallMargin(Entity entity) {
+        double extra = Math.max(0.0, plugin.getConfig().getDouble("wall-physics.extra-clearance", 0.1));
         return Math.max(entity.getBoundingBox().getWidthX(), entity.getBoundingBox().getWidthZ()) * 0.5 + extra;
     }
 

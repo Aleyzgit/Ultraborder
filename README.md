@@ -11,7 +11,7 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - Creative and Spectator players may pass through walls, and teleports may cross them in every game mode.
 - Fast vehicles are returned inside the world border without intentionally ejecting their passengers.
 - Optional prevention and correction of non-player entities outside the world border.
-- Protection against placing, mounting, interacting with, or moving vehicles and living mounts through custom walls.
+- Two-sided collision and knockback for players, vehicles, mounts, living entities, items, projectiles, and other moving entities at custom walls.
 - Post-dismount validation prevents rapid mount, dismount, and sneak timing from leaving players beyond a wall or world border.
 - Piston and dispenser actions cannot move content across custom walls.
 - Bypass permission: `ultraborder.bypass`.
@@ -85,9 +85,24 @@ world-border-entities:
 
 Paper keeps vehicle passengers attached during border correction. A compatible fallback is used on Bukkit-based servers without Paper's passenger-retention teleport flag.
 
+## Wall Physics
+
+Walls keep both sides playable. They do not define an inside or outside area like a world border. Instead, an entity that touches a wall is kept on its current side and pushed away from the surface.
+
+```yaml
+wall-physics:
+  extra-clearance: 0.1
+  knockback: 0.45
+  track-non-living-entities: true
+```
+
+- `extra-clearance`: additional collision distance beyond the player's or entity's bounding-box radius.
+- `knockback`: horizontal speed applied away from the wall after a collision.
+- `track-non-living-entities`: enables tick-level fallback tracking for objects without movement events, including items and projectiles.
+
 ## Wall Exploit Protection
 
-Survival and Adventure players cannot place entities such as boats or minecarts on the opposite side of a custom wall. Cross-wall mounting and entity interaction are cancelled, and boats, minecarts, pigs, horses, camels, striders, and other moving mounts are returned to their previous side together with their passengers. Collision margins close finite-wall endpoint gaps, including intersections with a world border. Immediate and delayed post-dismount checks prevent rapid place, mount, sneak, and dismount sequences from leaving the player beyond a wall or world border. Pistons and dispensers are also prevented from moving or dispensing through a wall.
+Survival and Adventure players cannot place entities such as boats or minecarts on the opposite side of a custom wall. Cross-wall mounting and entity interaction are cancelled. Boats, minecarts, pigs, horses, camels, striders, items, projectiles, and other moving entities are kept on their current side and pushed away from the wall. The continuous collision zone closes finite-wall endpoint gaps, including intersections with a world border. The player's safe side is captured before entering any mount or bed; immediate and delayed checks restore that side after dismounting or leaving the bed. This prevents boats, horses, pigs, beds, and similar position-changing mechanics from using an object inside the wall as a bridge. Pistons and dispensers are also prevented from moving or dispensing through a wall.
 
 Creative players, Spectators, and players with `ultraborder.bypass` retain their wall bypass. Teleports across custom walls remain allowed.
 

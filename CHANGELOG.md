@@ -2,6 +2,25 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.2 - 2026-08-11
+
+### Added
+
+- Added two-sided wall knockback for players, mounts, vehicles, living entities, items, projectiles, and other moving entities.
+- Added configurable wall clearance, knockback strength, and non-living entity tracking.
+- Added pre-entry side anchors for every mount and for beds.
+
+### Fixed
+
+- Replaced center-point crossing checks with a continuous collision zone that accounts for entity bounding-box width.
+- Sealed the remaining diagonal gap where a wall meets a world border.
+- Living mount movement is now cancelled directly before the server applies it, preventing pigs, horses, camels, and striders from overriding a correction.
+- Added a next-tick correction fallback for boats, minecarts, and other Bukkit vehicles.
+- Entities already touching a wall may slide along it or move away, but cannot move closer or switch sides.
+- Prevented dismounting from a boat, horse, pig, or other mount placed inside the collision zone to escape onto the opposite side.
+- Prevented bed exit placement from moving a player through a wall.
+- Internal safety teleports no longer cancel the delayed follow-up validation.
+
 ## 1.2.1 - 2026-08-11
 
 ### Fixed
