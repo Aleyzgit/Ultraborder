@@ -2,6 +2,19 @@
 
 All notable changes to the UltraBorder Fabric client mod are documented in this file.
 
+## 1.2.0 - 2026-08-11
+
+### Added
+
+- Added separate Fabric client builds for Minecraft 1.21.11, 26.1.x, and 26.2.
+- Added Java 25 client builds for the unobfuscated Minecraft 26.x codebase.
+- Added a dedicated 26.2 renderer that uses Minecraft's backend-neutral rendering submission API and supports both OpenGL and Vulkan.
+
+### Changed
+
+- The 26.1 and 26.2 clients share the existing UltraBorder handshake and synchronization protocol.
+- Each Fabric artifact declares only the Minecraft release line it was built and tested against.
+
 ## 1.1.2 - 2026-08-11
 
 ### Changed

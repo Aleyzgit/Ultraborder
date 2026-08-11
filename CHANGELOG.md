@@ -2,6 +2,18 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.0 - 2026-08-11
+
+### Added
+
+- Added one server build compatible with Paper and Purpur across Minecraft 1.21.x, 26.1.x, and 26.2.
+- Added matching client protocol support for separate Fabric builds targeting the 1.21, 26.1, and 26.2 release lines.
+
+### Changed
+
+- The server plugin now compiles against the oldest supported 1.21 API while retaining all existing border, wall, vehicle, and client-handshake features.
+- Plugin metadata now declares the 1.21 API baseline so newer Paper and Purpur versions can load the same JAR.
+
 ## 1.1.2 - 2026-08-11
 
 ### Fixed

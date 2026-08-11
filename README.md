@@ -24,8 +24,11 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 
 ## Compatibility
 
-- Server: designed for Paper and based only on Bukkit API classes. Spigot should also be compatible, but has not yet been runtime-tested.
-- Client mod: requires Fabric Loader and Fabric API versions compatible with the Minecraft version used by the server.
+- Server: one JAR supports Paper and Purpur on Minecraft 1.21.x, 26.1.x, and 26.2. It uses the 1.21 Bukkit API baseline and remains forward-compatible with the newer server lines.
+- Spigot and Bukkit-derived servers may work because the implementation uses Bukkit API classes, but they are not part of the tested release matrix.
+- Client mod: separate Fabric builds are provided for Minecraft 1.21.11, 26.1.x, and 26.2. Install the artifact matching the client's Minecraft release line.
+- Minecraft 26.x client builds require Java 25. The 1.21 client build requires Java 21.
+- The Minecraft 26.2 client submits geometry through Minecraft's backend-neutral rendering API and works with both OpenGL and Vulkan.
 - Players without the client mod may join when `client-mod.required` is set to `false`.
 
 ## Installation
@@ -147,12 +150,22 @@ cd client-mod
 gradlew.bat build
 ```
 
+Build a Minecraft 26.x Fabric client from the dedicated multi-version project:
+
+```text
+cd client-mod-26x
+../client-mod/gradlew.bat -p . build -Ptarget=26.1
+../client-mod/gradlew.bat -p . build -Ptarget=26.2
+```
+
 On Linux or macOS:
 
 ```text
 cd client-mod
 ./gradlew build
 ```
+
+For the 26.x project on Linux or macOS, use the same target values with the wrapper from the client project.
 
 The build output contains a server-plugin JAR and a client-mod JAR. Their exact names and locations may vary between versions and build configurations.
 

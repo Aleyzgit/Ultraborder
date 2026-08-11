@@ -1,0 +1,65 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+def supportedTargets = [
+    '26.1': [minecraft: '26.1.2', requirement: '26.1.x', fabricApi: '0.155.2+26.1.2'],
+    '26.2': [minecraft: '26.2', requirement: '=26.2', fabricApi: '0.157.0+26.2']
+]
+def targetLine = project.findProperty('target') ?: '26.2'
+if (!supportedTargets.containsKey(targetLine)) {
+    throw new GradleException("Unsupported target '${targetLine}'. Use 26.1 or 26.2.")
+}
+def targetConfig = supportedTargets[targetLine]
+ext.minecraft_version = targetConfig.minecraft
+ext.fabric_api_version = targetConfig.fabricApi
+
+base {
+    archivesName = "${project.archives_base_name}-${project.minecraft_version}"
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir targetLine == '26.1' ? 'src/mc26_1/java' : 'src/mc26_2/java'
+            srcDir '../client-mod/src/main/java'
+            exclude 'de/ultraborder/client/UltraBorderClient.java'
+            exclude 'de/ultraborder/client/network/RawPayload.java'
+            exclude 'de/ultraborder/client/render/CustomBorderRenderer.java'
+            exclude 'de/ultraborder/client/render/VanillaBorderGpuRenderer.java'
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', project.minecraft_version
+    inputs.property 'minecraft_requirement', targetConfig.requirement
+    filesMatching('fabric.mod.json') {
+        expand version: project.version, minecraft_requirement: targetConfig.requirement
+    }
+    from('../client-mod/src/main/resources/assets') {
+        into 'assets'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

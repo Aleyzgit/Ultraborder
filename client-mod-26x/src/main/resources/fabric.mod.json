@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "ultraborder-client",
+  "version": "${version}",
+  "name": "UltraBorder Client",
+  "description": "Renders UltraBorder circles and walls with Minecraft's vanilla world-border appearance.",
+  "icon": "assets/ultraborder-client/icon.png",
+  "authors": ["UltraBorder"],
+  "license": "CC-BY-4.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.ultraborder.client.v26.UltraBorderClient26"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "${minecraft_requirement}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
