@@ -2,6 +2,24 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.3 - 2026-08-11
+
+### Added
+
+- Added full-path wall validation for Ender Pearl and Chorus Fruit teleports.
+- Added per-player tracking of the last safe wall side.
+
+### Fixed
+
+- Prevented Ender Pearls from teleporting players through custom walls, including pearls thrown while riding a vehicle or mount.
+- Players already overlapping the wall collision zone are now bound to their last safe side instead of being able to choose either side.
+- Players found inside a wall after joining or reloading receive a deterministic safe-side anchor.
+- Blocked pearl destinations inside the wall collision zone as well as destinations beyond the wall.
+
+### Preserved
+
+- Creative players, Spectators, permission bypasses, and intentional plugin or command teleports can still cross custom walls.
+
 ## 1.2.2 - 2026-08-11
 
 ### Added

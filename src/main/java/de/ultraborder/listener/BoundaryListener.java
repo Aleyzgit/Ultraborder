@@ -11,14 +11,21 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.Vector;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public final class BoundaryListener implements Listener {
     private static final double PLAYER_MARGIN = 0.31;
     private final UltraBorderPlugin plugin;
     private final BorderStore store;
+    private final Map<UUID, Location> lastSafeWallLocations = new HashMap<>();
 
     public BoundaryListener(UltraBorderPlugin plugin, BorderStore store) {
         this.plugin = plugin;
@@ -29,31 +36,80 @@ public final class BoundaryListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         if (event instanceof PlayerTeleportEvent || event.getTo() == null || event.getPlayer().hasPermission("ultraborder.bypass")) return;
         Player player = event.getPlayer();
+        ensureSafeAnchor(player, event.getFrom());
         Location destination = event.getTo();
         boolean clampedToBorder = !managedVehicle(player) && borderBlocksDestination(destination);
         if (clampedToBorder) destination = clampInsideBorder(destination);
 
         WallDefinition collision = samePosition(event.getFrom(), destination)
-            ? null : wallCollision(player, event.getFrom(), destination);
+            ? null : wallCollision(player, event.getFrom(), destination, true);
         if (collision != null) {
             event.setTo(event.getFrom());
             repel(player, collision, event.getFrom(), destination);
         } else if (clampedToBorder) {
             event.setTo(destination);
         }
+        Location accepted = collision == null ? destination : event.getFrom();
+        rememberSafeLocation(player, accepted);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        if (event.getTo() == null || event.getPlayer().hasPermission("ultraborder.bypass")) return;
-        if (borderBlocksDestination(event.getTo())) event.setCancelled(true);
+        if (event.getTo() == null) return;
+        Player player = event.getPlayer();
+        if (player.hasPermission("ultraborder.bypass")) {
+            rememberSafeLocation(player, event.getTo());
+            return;
+        }
+        if (borderBlocksDestination(event.getTo())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (restrictedWallTeleport(event)
+            && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+            ensureSafeAnchor(player, event.getFrom());
+            WallDefinition collision = wallCollision(player, event.getFrom(), event.getTo(), false);
+            if (collision != null) {
+                Location anchor = lastSafeWallLocations.get(player.getUniqueId());
+                if (isUsableAnchor(anchor, event.getFrom())) {
+                    Location safe = anchor.clone();
+                    safe.setYaw(event.getTo().getYaw());
+                    safe.setPitch(event.getTo().getPitch());
+                    event.setTo(safe);
+                } else {
+                    event.setCancelled(true);
+                }
+                player.setVelocity(new Vector());
+                return;
+            }
+        }
+        rememberSafeLocation(player, event.getTo());
     }
 
-    private WallDefinition wallCollision(Player player, Location from, Location to) {
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        ensureSafeAnchor(event.getPlayer(), event.getPlayer().getLocation());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        lastSafeWallLocations.remove(event.getPlayer().getUniqueId());
+    }
+
+    private WallDefinition wallCollision(Player player, Location from, Location to, boolean skipMountedPlayer) {
         if (from.getWorld() != to.getWorld()) return null;
-        if (!player.isInsideVehicle() && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+        if ((!skipMountedPlayer || !player.isInsideVehicle())
+            && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
             for (WallDefinition wall : store.walls(to.getWorld().getName())) {
-                if (wall.enabled() && Geometry.collides(wall,
+                if (!wall.enabled()) continue;
+                Location anchor = lastSafeWallLocations.get(player.getUniqueId());
+                if (Geometry.isWithinWallZone(wall, from.getX(), from.getY(), from.getZ(), wallClearance())
+                    && isUsableAnchor(anchor, from)) {
+                    double anchorSide = Geometry.signedDistance(wall, anchor.getX(), anchor.getZ());
+                    double destinationSide = Geometry.signedDistance(wall, to.getX(), to.getZ());
+                    if (Math.abs(anchorSide) > 1.0e-6 && anchorSide * destinationSide < 0.0) return wall;
+                }
+                if (Geometry.collides(wall,
                     from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), wallClearance())) {
                     return wall;
                 }
@@ -77,6 +133,50 @@ public final class BoundaryListener implements Listener {
     private double wallClearance() {
         return PLAYER_MARGIN
             + Math.max(0.0, plugin.getConfig().getDouble("wall-physics.extra-clearance", 0.1));
+    }
+
+    private void rememberSafeLocation(Player player, Location location) {
+        if (location.getWorld() == null || insideAnyWallZone(location)) return;
+        lastSafeWallLocations.put(player.getUniqueId(), location.clone());
+    }
+
+    private void ensureSafeAnchor(Player player, Location location) {
+        if (location.getWorld() == null) return;
+        if (!insideAnyWallZone(location)) {
+            rememberSafeLocation(player, location);
+            return;
+        }
+        if (isUsableAnchor(lastSafeWallLocations.get(player.getUniqueId()), location)) return;
+
+        Location safe = location.clone();
+        for (WallDefinition wall : store.walls(location.getWorld().getName())) {
+            if (!wall.enabled() || !Geometry.isWithinWallZone(wall,
+                safe.getX(), safe.getY(), safe.getZ(), wallClearance())) continue;
+            double distance = Math.abs(Geometry.signedDistance(wall, safe.getX(), safe.getZ()));
+            Geometry.Point2 normal = Geometry.outwardNormal(wall, safe.getX(), safe.getZ(), safe.getX(), safe.getZ());
+            double correction = wallClearance() - distance + 0.05;
+            safe.add(normal.x() * correction, 0.0, normal.z() * correction);
+        }
+        if (borderBlocksDestination(safe)) safe = clampInsideBorder(safe);
+        lastSafeWallLocations.put(player.getUniqueId(), safe);
+    }
+
+    private boolean insideAnyWallZone(Location location) {
+        for (WallDefinition wall : store.walls(location.getWorld().getName())) {
+            if (wall.enabled() && Geometry.isWithinWallZone(wall,
+                location.getX(), location.getY(), location.getZ(), wallClearance())) return true;
+        }
+        return false;
+    }
+
+    private static boolean isUsableAnchor(Location anchor, Location reference) {
+        return anchor != null && anchor.getWorld() == reference.getWorld();
+    }
+
+    private static boolean restrictedWallTeleport(PlayerTeleportEvent event) {
+        String cause = event.getCause().name();
+        return cause.equals("ENDER_PEARL") || cause.equals("CHORUS_FRUIT")
+            || cause.equals("CONSUMABLE_EFFECT");
     }
 
     private boolean managedVehicle(Player player) {

@@ -84,6 +84,21 @@ public final class Geometry {
         return cross(dx, dz, x - wall.x1(), z - wall.z1()) / length;
     }
 
+    public static boolean isWithinWallZone(WallDefinition wall, double x, double y, double z,
+                                           double clearance) {
+        double safeClearance = Math.max(0.0, clearance);
+        if (!wall.infiniteHeight()) {
+            double minY = Math.min(wall.y1(), wall.y2());
+            double maxY = Math.max(wall.y1(), wall.y2()) + 1.0;
+            if (y < minY || y > maxY) return false;
+        }
+        if (Math.abs(signedDistance(wall, x, z)) >= safeClearance) return false;
+        if (wall.infiniteWidth()) return true;
+        double length = Math.hypot(wall.x2() - wall.x1(), wall.z2() - wall.z1());
+        double projection = projectionBlocks(wall, x, z);
+        return projection >= -safeClearance && projection <= length + safeClearance;
+    }
+
     public static Point2 outwardNormal(WallDefinition wall, double fromX, double fromZ,
                                        double attemptedX, double attemptedZ) {
         double dx = wall.x2() - wall.x1();

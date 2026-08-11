@@ -13,6 +13,7 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - Optional prevention and correction of non-player entities outside the world border.
 - Two-sided collision and knockback for players, vehicles, mounts, living entities, items, projectiles, and other moving entities at custom walls.
 - Post-dismount validation prevents rapid mount, dismount, and sneak timing from leaving players beyond a wall or world border.
+- Ender Pearl and Chorus Fruit teleports cannot cross or land inside custom walls.
 - Piston and dispenser actions cannot move content across custom walls.
 - Bypass permission: `ultraborder.bypass`.
 - With the client mod: GPU-rendered surfaces using Minecraft's animated vanilla world-border texture and rendering pipeline.
@@ -104,7 +105,9 @@ wall-physics:
 
 Survival and Adventure players cannot place entities such as boats or minecarts on the opposite side of a custom wall. Cross-wall mounting and entity interaction are cancelled. Boats, minecarts, pigs, horses, camels, striders, items, projectiles, and other moving entities are kept on their current side and pushed away from the wall. The continuous collision zone closes finite-wall endpoint gaps, including intersections with a world border. The player's safe side is captured before entering any mount or bed; immediate and delayed checks restore that side after dismounting or leaving the bed. This prevents boats, horses, pigs, beds, and similar position-changing mechanics from using an object inside the wall as a bridge. Pistons and dispensers are also prevented from moving or dispensing through a wall.
 
-Creative players, Spectators, and players with `ultraborder.bypass` retain their wall bypass. Teleports across custom walls remain allowed.
+Creative players, Spectators, and players with `ultraborder.bypass` retain their wall bypass. Intentional administrative and plugin teleports across custom walls remain allowed.
+
+Ender Pearl and Chorus Fruit teleports are treated as physical survival movement and are blocked by walls. Intentional plugin, command, portal, Creative, Spectator, and permission-bypass teleports retain their previous behavior.
 
 ## Commands
 
