@@ -12,6 +12,7 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - Fast vehicles are returned inside the world border without intentionally ejecting their passengers.
 - Optional prevention and correction of non-player entities outside the world border.
 - Protection against placing, mounting, interacting with, or moving vehicles through custom walls.
+- Post-dismount validation prevents rapid mount, dismount, and sneak timing from leaving players beyond a wall or world border.
 - Piston and dispenser actions cannot move content across custom walls.
 - Bypass permission: `ultraborder.bypass`.
 - With the client mod: GPU-rendered surfaces using Minecraft's animated vanilla world-border texture and rendering pipeline.
@@ -83,7 +84,7 @@ Paper keeps vehicle passengers attached during border correction. A compatible f
 
 ## Wall Exploit Protection
 
-Survival and Adventure players cannot place entities such as boats or minecarts on the opposite side of a custom wall. Cross-wall mounting and entity interaction are cancelled, and moving vehicles are returned to their previous side together with their passengers. Pistons and dispensers are also prevented from moving or dispensing through a wall.
+Survival and Adventure players cannot place entities such as boats or minecarts on the opposite side of a custom wall. Cross-wall mounting and entity interaction are cancelled, and moving vehicles are returned to their previous side together with their passengers. Immediate and delayed post-dismount checks prevent rapid place, mount, sneak, and dismount sequences from leaving the player beyond a wall or world border. Pistons and dispensers are also prevented from moving or dispensing through a wall.
 
 Creative players, Spectators, and players with `ultraborder.bypass` retain their wall bypass. Teleports across custom walls remain allowed.
 

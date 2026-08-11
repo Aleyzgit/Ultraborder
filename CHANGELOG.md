@@ -2,6 +2,15 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.1.2 - 2026-08-11
+
+### Fixed
+
+- Closed a timing exploit where rapidly placing, mounting, sneaking, and dismounting a boat could leave the player outside a custom wall or world border.
+- Added immediate and delayed post-dismount safety checks that restore players to the mount's safe side.
+- Players whose movement starts outside a world border are now clamped back inside instead of being returned to an already invalid location.
+- Intentional teleports still cancel pending dismount correction and remain allowed across custom walls.
+
 ## 1.1.1 - 2026-08-10
 
 ### Fixed
