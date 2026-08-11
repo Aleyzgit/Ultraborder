@@ -28,12 +28,16 @@ public final class BoundaryListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         if (event instanceof PlayerTeleportEvent || event.getTo() == null || event.getPlayer().hasPermission("ultraborder.bypass")) return;
         Player player = event.getPlayer();
-        if (!managedVehicle(player) && borderBlocksDestination(event.getTo())) {
-            event.setTo(clampInsideBorder(event.getTo()));
-            return;
+        Location destination = event.getTo();
+        boolean clampedToBorder = !managedVehicle(player) && borderBlocksDestination(destination);
+        if (clampedToBorder) destination = clampInsideBorder(destination);
+
+        if (!samePosition(event.getFrom(), destination)
+            && wallBlocks(player, event.getFrom(), destination)) {
+            event.setTo(event.getFrom());
+        } else if (clampedToBorder) {
+            event.setTo(destination);
         }
-        if (samePosition(event.getFrom(), event.getTo())) return;
-        if (wallBlocks(player, event.getFrom(), event.getTo())) event.setTo(event.getFrom());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -46,7 +50,8 @@ public final class BoundaryListener implements Listener {
         if (from.getWorld() != to.getWorld()) return false;
         if (!player.isInsideVehicle() && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
             for (WallDefinition wall : store.walls(to.getWorld().getName())) {
-                if (wall.enabled() && Geometry.crosses(wall, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ())) {
+                if (wall.enabled() && Geometry.crosses(wall,
+                    from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), PLAYER_MARGIN)) {
                     return true;
                 }
             }

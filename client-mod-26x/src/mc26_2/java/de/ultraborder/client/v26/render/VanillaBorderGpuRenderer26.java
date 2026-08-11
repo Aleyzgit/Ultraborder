@@ -15,8 +15,8 @@ import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 
 public final class VanillaBorderGpuRenderer26 {
-    private static final int RED = 0x20;
-    private static final int GREEN = 0xA0;
+    private static final int RED = 0x55;
+    private static final int GREEN = 0xDF;
     private static final int BLUE = 0xFF;
     private static final int FULL_LIGHT = 0x00F000F0;
     private static final RenderType BORDER_TYPE = RenderTypes.entityTranslucent(WorldBorderRenderer.FORCEFIELD_LOCATION);

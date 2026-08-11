@@ -2,6 +2,17 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.1 - 2026-08-11
+
+### Fixed
+
+- Closed an intersection bypass where world-border clamping skipped the custom-wall collision check.
+- Added bounding-box-aware endpoint protection so players, mounts, vehicles, placed entities, pistons, and dispensers cannot squeeze around finite wall ends.
+- Added immediate wall and world-border enforcement for pigs, horses, camels, striders, and other living mounts.
+- Prevented mounting an entity that is already outside the world border.
+- Prevented non-player entity teleports from bypassing active walls or enabled entity containment.
+- Fast movement paths are checked as complete segments so mounts cannot tunnel through a wall between ticks.
+
 ## 1.2.0 - 2026-08-11
 
 ### Added

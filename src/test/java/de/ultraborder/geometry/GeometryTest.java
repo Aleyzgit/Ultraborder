@@ -28,8 +28,20 @@ class GeometryTest {
         assertTrue(Geometry.crosses(wall, 5, 64, -2, 5, 64, 2));
     }
 
+    @Test void playerWidthClosesFiniteWallEndpointGap() {
+        WallDefinition wall = wall(false, true);
+        assertFalse(Geometry.crosses(wall, 10.2, 64, -2, 10.2, 64, 2));
+        assertTrue(Geometry.crosses(wall, 10.2, 64, -2, 10.2, 64, 2, 0.31));
+        assertTrue(Geometry.crosses(wall, -0.2, 64, 2, -0.2, 64, -2, 0.31));
+        assertFalse(Geometry.crosses(wall, 10.5, 64, -2, 10.5, 64, 2, 0.31));
+    }
+
     @Test void infiniteWallExtendsPastItsEnds() {
         assertTrue(Geometry.crosses(wall(true, true), 20, 64, -2, 20, 64, 2));
+    }
+
+    @Test void fastMovementCannotTunnelThroughWall() {
+        assertTrue(Geometry.crosses(wall(false, true), 5, 64, -100, 5, 64, 100, 0.31));
     }
 
     @Test void finiteHeightAllowsMovementAboveWall() {

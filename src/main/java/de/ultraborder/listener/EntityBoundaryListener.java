@@ -4,6 +4,7 @@ import de.ultraborder.UltraBorderPlugin;
 import de.ultraborder.geometry.Geometry;
 import de.ultraborder.model.BorderDefinition;
 import de.ultraborder.storage.BorderStore;
+import io.papermc.paper.event.entity.EntityMoveEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -14,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -64,19 +66,27 @@ public final class EntityBoundaryListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onVehicleMove(VehicleMoveEvent event) {
-        Vehicle vehicle = event.getVehicle();
-        if (correcting.contains(vehicle.getUniqueId())) return;
-        if (!hasWallBypassPassenger(vehicle) && wallProtection.crossesWall(event.getFrom(), event.getTo())) {
-            returnInside(vehicle, event.getFrom().clone());
+        protectMovingEntity(event.getVehicle(), event.getFrom(), event.getTo());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLivingEntityMove(EntityMoveEvent event) {
+        if (event.getEntity() instanceof Player) return;
+        protectMovingEntity(event.getEntity(), event.getFrom(), event.getTo());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityTeleport(EntityTeleportEvent event) {
+        Entity entity = event.getEntity();
+        if (entity instanceof Player || correcting.contains(entity.getUniqueId())) return;
+        if (!hasWallBypassPassenger(entity)
+            && wallProtection.crossesWall(event.getFrom(), event.getTo(), margin(entity))) {
+            event.setCancelled(true);
             return;
         }
-        if (!containmentEnabled() || hasBypassPassenger(vehicle)) return;
+        if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
         BorderDefinition border = activeBorder(event.getTo().getWorld());
-        if (border == null || inside(border, vehicle, event.getTo())) return;
-
-        Location safe = safeLocation(border, vehicle, event.getTo());
-        safe.setY(event.getFrom().getY());
-        returnInside(vehicle, safe);
+        if (border != null && !inside(border, entity, event.getTo())) event.setCancelled(true);
     }
 
     private void scanLoadedEntities() {
@@ -106,6 +116,22 @@ public final class EntityBoundaryListener implements Listener {
         } finally {
             correcting.remove(id);
         }
+    }
+
+    private void protectMovingEntity(Entity entity, Location from, Location to) {
+        if (correcting.contains(entity.getUniqueId())) return;
+        if (!hasWallBypassPassenger(entity)
+            && wallProtection.crossesWall(from, to, margin(entity))) {
+            returnInside(entity, from.clone());
+            return;
+        }
+        if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
+        BorderDefinition border = activeBorder(to.getWorld());
+        if (border == null || inside(border, entity, to)) return;
+
+        Location safe = safeLocation(border, entity, to);
+        safe.setY(from.getY());
+        returnInside(entity, safe);
     }
 
     private boolean teleportRetainingPassengers(Entity entity, Location destination) {
@@ -180,6 +206,14 @@ public final class EntityBoundaryListener implements Listener {
         for (Entity passenger : entity.getPassengers()) {
             if (passenger instanceof Player player && player.hasPermission("ultraborder.bypass")) return true;
             if (hasBypassPassenger(passenger)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasRestrictedPlayerPassenger(Entity entity) {
+        for (Entity passenger : entity.getPassengers()) {
+            if (passenger instanceof Player player && !player.hasPermission("ultraborder.bypass")) return true;
+            if (hasRestrictedPlayerPassenger(passenger)) return true;
         }
         return false;
     }

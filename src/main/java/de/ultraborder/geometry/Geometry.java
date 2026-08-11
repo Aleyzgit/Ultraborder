@@ -39,6 +39,13 @@ public final class Geometry {
     public static boolean crosses(WallDefinition wall,
                                   double fromX, double fromY, double fromZ,
                                   double toX, double toY, double toZ) {
+        return crosses(wall, fromX, fromY, fromZ, toX, toY, toZ, 0.0);
+    }
+
+    public static boolean crosses(WallDefinition wall,
+                                  double fromX, double fromY, double fromZ,
+                                  double toX, double toY, double toZ,
+                                  double endpointMargin) {
         double dx = wall.x2() - wall.x1();
         double dz = wall.z2() - wall.z1();
         double fromSide = cross(dx, dz, fromX - wall.x1(), fromZ - wall.z1());
@@ -64,8 +71,10 @@ public final class Geometry {
 
         if (wall.infiniteWidth()) return true;
         double lengthSquared = dx * dx + dz * dz;
+        if (lengthSquared < EPSILON) return false;
         double segmentT = ((hitX - wall.x1()) * dx + (hitZ - wall.z1()) * dz) / lengthSquared;
-        return segmentT >= 0 && segmentT <= 1;
+        double marginT = Math.max(0.0, endpointMargin) / Math.sqrt(lengthSquared);
+        return segmentT >= -marginT && segmentT <= 1 + marginT;
     }
 
     public static double projection(WallDefinition wall, double x, double z) {

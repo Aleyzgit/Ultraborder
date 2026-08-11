@@ -32,7 +32,7 @@ import java.util.OptionalInt;
 
 final class VanillaBorderGpuRenderer {
     private static final int BUFFER_USAGE = 40;
-    private static final int TINT = 0x20A0FF;
+    private static final int TINT = 0x55DFFF;
     private static final RenderSystem.ShapeIndexBuffer INDICES =
         RenderSystem.getSequentialBuffer(VertexFormat.DrawMode.QUADS);
 

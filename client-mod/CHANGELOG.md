@@ -2,6 +2,17 @@
 
 All notable changes to the UltraBorder Fabric client mod are documented in this file.
 
+## 1.2.1 - 2026-08-11
+
+### Changed
+
+- Brightened the custom world-border and wall tint to a clearer vanilla-style light blue.
+- Applied the updated tint consistently to the Fabric builds for Minecraft 1.21.11, 26.1.x, and 26.2.
+
+### Fixed
+
+- Client-mod version synchronized with the server plugin collision and mount-safety release.
+
 ## 1.2.0 - 2026-08-11
 
 ### Added

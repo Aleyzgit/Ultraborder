@@ -64,7 +64,8 @@ public final class DismountSafetyListener implements Listener {
         Location safe = current.clone();
         boolean changed = false;
 
-        if (!WallProtectionListener.canBypass(player) && wallProtection.crossesWall(mountSide, current)) {
+        if (!WallProtectionListener.canBypass(player)
+            && wallProtection.crossesWall(mountSide, current, PLAYER_MARGIN)) {
             safe = mountSide.clone().add(0.0, 0.5, 0.0);
             safe.setYaw(current.getYaw());
             safe.setPitch(current.getPitch());
