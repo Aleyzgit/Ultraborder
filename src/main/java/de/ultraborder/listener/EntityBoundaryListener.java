@@ -37,16 +37,15 @@ public final class EntityBoundaryListener implements Listener {
 
     private final UltraBorderPlugin plugin;
     private final BorderStore store;
-    private final WallProtectionListener wallProtection;
     private final Set<UUID> correcting = new HashSet<>();
     private final Map<UUID, Location> lastWallLocations = new HashMap<>();
+    private final Map<UUID, Location> safeWallLocations = new HashMap<>();
     private BukkitTask scanTask;
     private long scanTicks;
 
-    public EntityBoundaryListener(UltraBorderPlugin plugin, BorderStore store, WallProtectionListener wallProtection) {
+    public EntityBoundaryListener(UltraBorderPlugin plugin, BorderStore store) {
         this.plugin = plugin;
         this.store = store;
-        this.wallProtection = wallProtection;
     }
 
     public void start() {
@@ -59,6 +58,7 @@ public final class EntityBoundaryListener implements Listener {
         scanTask = null;
         correcting.clear();
         lastWallLocations.clear();
+        safeWallLocations.clear();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -81,12 +81,20 @@ public final class EntityBoundaryListener implements Listener {
         Entity entity = event.getEntity();
         if (correcting.contains(entity.getUniqueId())) return;
         WallDefinition wall = hasWallBypassPassenger(entity) ? null
-            : wallProtection.collidingWall(event.getFrom(), event.getTo(), wallMargin(entity));
+            : collidingWall(entity, event.getFrom(), event.getTo());
         if (wall != null) {
-            event.setCancelled(true);
-            repelFromWall(entity, wall, event.getFrom(), event.getTo());
+            Location attempted = event.getTo().clone();
+            Location safe = safeWallLocation(entity, event.getFrom());
+            event.setTo(safe);
+            repelFromWall(entity, wall, event.getFrom(), attempted);
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (!entity.isValid()) return;
+                returnInside(entity, safe);
+                repelFromWall(entity, wall, safe, attempted);
+            });
             return;
         }
+        rememberSafeWallLocation(entity, event.getTo());
         if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
         BorderDefinition border = activeBorder(event.getTo().getWorld());
         if (border == null || inside(border, entity, event.getTo())) return;
@@ -100,11 +108,11 @@ public final class EntityBoundaryListener implements Listener {
     public void onEntityTeleport(EntityTeleportEvent event) {
         Entity entity = event.getEntity();
         if (entity instanceof Player || correcting.contains(entity.getUniqueId())) return;
-        if (!hasWallBypassPassenger(entity)
-            && wallProtection.crossesWall(event.getFrom(), event.getTo(), wallMargin(entity))) {
+        if (!hasWallBypassPassenger(entity) && collidingWall(entity, event.getFrom(), event.getTo()) != null) {
             event.setCancelled(true);
             return;
         }
+        rememberSafeWallLocation(entity, event.getTo());
         if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
         BorderDefinition border = activeBorder(event.getTo().getWorld());
         if (border != null && !inside(border, entity, event.getTo())) event.setCancelled(true);
@@ -147,10 +155,13 @@ public final class EntityBoundaryListener implements Listener {
                 Location current = entity.getLocation().clone();
                 Location previous = lastWallLocations.put(id, current);
                 if (previous == null || previous.getWorld() != current.getWorld()) continue;
-                WallDefinition wall = wallProtection.collidingWall(previous, current, wallMargin(entity));
-                if (wall == null) continue;
+                WallDefinition wall = collidingWall(entity, previous, current);
+                if (wall == null) {
+                    rememberSafeWallLocation(entity, current);
+                    continue;
+                }
                 lastWallLocations.put(id, previous.clone());
-                returnFromWall(entity, wall, previous, current);
+                returnFromWall(entity, wall, safeWallLocation(entity, previous), current);
             }
         }
         lastWallLocations.keySet().retainAll(seen);
@@ -170,11 +181,12 @@ public final class EntityBoundaryListener implements Listener {
     private void protectMovingEntity(Entity entity, Location from, Location to) {
         if (correcting.contains(entity.getUniqueId())) return;
         WallDefinition wall = hasWallBypassPassenger(entity) ? null
-            : wallProtection.collidingWall(from, to, wallMargin(entity));
+            : collidingWall(entity, from, to);
         if (wall != null) {
-            returnFromWall(entity, wall, from, to);
+            returnFromWall(entity, wall, safeWallLocation(entity, from), to);
             return;
         }
+        rememberSafeWallLocation(entity, to);
         if ((!containmentEnabled() && !hasRestrictedPlayerPassenger(entity)) || hasBypassPassenger(entity)) return;
         BorderDefinition border = activeBorder(to.getWorld());
         if (border == null || inside(border, entity, to)) return;
@@ -182,6 +194,64 @@ public final class EntityBoundaryListener implements Listener {
         Location safe = safeLocation(border, entity, to);
         safe.setY(from.getY());
         returnInside(entity, safe);
+    }
+
+    private WallDefinition collidingWall(Entity entity, Location from, Location to) {
+        if (from.getWorld() == null || from.getWorld() != to.getWorld()) return null;
+        double clearance = wallMargin(entity);
+        ensureSafeWallAnchor(entity, from, to, clearance);
+        Location anchor = safeWallLocations.get(entity.getUniqueId());
+        for (WallDefinition wall : store.walls(from.getWorld().getName())) {
+            if (!wall.enabled()) continue;
+            if (Geometry.isWithinWallZone(wall, from.getX(), from.getY(), from.getZ(), clearance)
+                && anchor != null && anchor.getWorld() == from.getWorld()) {
+                if (Geometry.isOppositeSide(wall, anchor.getX(), anchor.getZ(),
+                    to.getX(), to.getZ())) return wall;
+            }
+            if (Geometry.collides(wall, from.getX(), from.getY(), from.getZ(),
+                to.getX(), to.getY(), to.getZ(), clearance)) return wall;
+        }
+        return null;
+    }
+
+    private void ensureSafeWallAnchor(Entity entity, Location from, Location attempted, double clearance) {
+        if (!insideAnyWallZone(from, clearance)) {
+            safeWallLocations.put(entity.getUniqueId(), from.clone());
+            return;
+        }
+        Location existing = safeWallLocations.get(entity.getUniqueId());
+        if (existing != null && existing.getWorld() == from.getWorld()) return;
+
+        Location safe = from.clone();
+        for (WallDefinition wall : store.walls(from.getWorld().getName())) {
+            if (!wall.enabled() || !Geometry.isWithinWallZone(wall,
+                safe.getX(), safe.getY(), safe.getZ(), clearance)) continue;
+            double distance = Math.abs(Geometry.signedDistance(wall, safe.getX(), safe.getZ()));
+            Geometry.Point2 normal = Geometry.outwardNormal(wall, safe.getX(), safe.getZ(),
+                attempted.getX(), attempted.getZ());
+            double correction = clearance - distance + 0.05;
+            safe.add(normal.x() * correction, 0.0, normal.z() * correction);
+        }
+        safeWallLocations.put(entity.getUniqueId(), safe);
+    }
+
+    private void rememberSafeWallLocation(Entity entity, Location location) {
+        if (location.getWorld() == null || insideAnyWallZone(location, wallMargin(entity))) return;
+        safeWallLocations.put(entity.getUniqueId(), location.clone());
+    }
+
+    private Location safeWallLocation(Entity entity, Location fallback) {
+        Location safe = safeWallLocations.get(entity.getUniqueId());
+        return safe != null && safe.getWorld() == fallback.getWorld() ? safe.clone() : fallback.clone();
+    }
+
+    private boolean insideAnyWallZone(Location location, double clearance) {
+        if (location.getWorld() == null) return false;
+        for (WallDefinition wall : store.walls(location.getWorld().getName())) {
+            if (wall.enabled() && Geometry.isWithinWallZone(wall,
+                location.getX(), location.getY(), location.getZ(), clearance)) return true;
+        }
+        return false;
     }
 
     private void returnFromWall(Entity entity, WallDefinition wall, Location from, Location attempted) {

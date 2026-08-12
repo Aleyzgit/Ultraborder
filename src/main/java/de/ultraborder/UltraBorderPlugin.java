@@ -34,7 +34,7 @@ public final class UltraBorderPlugin extends JavaPlugin {
         WallProtectionListener wallProtection = new WallProtectionListener(store);
         getServer().getPluginManager().registerEvents(wallProtection, this);
         getServer().getPluginManager().registerEvents(new DismountSafetyListener(this, store, wallProtection), this);
-        entityBoundaryListener = new EntityBoundaryListener(this, store, wallProtection);
+        entityBoundaryListener = new EntityBoundaryListener(this, store);
         getServer().getPluginManager().registerEvents(entityBoundaryListener, this);
         entityBoundaryListener.start();
         renderer.start();

@@ -66,6 +66,13 @@ class GeometryTest {
         assertFalse(Geometry.isWithinWallZone(wall, 10.5, 64, 0.2, 0.41));
     }
 
+    @Test void safeSideAnchorRejectsDesyncedMountOnOppositeSide() {
+        WallDefinition wall = wall(false, true);
+        assertTrue(Geometry.isOppositeSide(wall, 5, 1, 5, -0.05));
+        assertTrue(Geometry.isOppositeSide(wall, 5, -1, 5, 0.05));
+        assertFalse(Geometry.isOppositeSide(wall, 5, 1, 5, 0.05));
+    }
+
     @Test void finiteHeightAllowsMovementAboveWall() {
         WallDefinition wall = new WallDefinition("test", "world", 0, 50, 0, 10, 70, 0, false, false, true);
         assertTrue(Geometry.crosses(wall, 5, 60, -2, 5, 60, 2));

@@ -111,6 +111,8 @@ Ender Pearl and Chorus Fruit teleports are treated as physical survival movement
 
 Minecraft's automatic dismount and bed-exit position changes are also treated as physical movement. If Minecraft selects a position across a wall, UltraBorder replaces it with the player's stored safe-side position before the teleport is applied and keeps the delayed validation active.
 
+Every moving entity also maintains its own last safe wall-side position. If a ridden pig, horse, camel, strider, boat, minecart, or another entity is reported slightly beyond the wall because of movement desynchronization, UltraBorder restores the entire mount and passenger stack to the last position outside the collision zone.
+
 ## Commands
 
 ```text

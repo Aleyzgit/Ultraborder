@@ -84,6 +84,14 @@ public final class Geometry {
         return cross(dx, dz, x - wall.x1(), z - wall.z1()) / length;
     }
 
+    public static boolean isOppositeSide(WallDefinition wall,
+                                         double anchorX, double anchorZ,
+                                         double destinationX, double destinationZ) {
+        double anchorSide = signedDistance(wall, anchorX, anchorZ);
+        double destinationSide = signedDistance(wall, destinationX, destinationZ);
+        return Math.abs(anchorSide) > EPSILON && anchorSide * destinationSide < 0.0;
+    }
+
     public static boolean isWithinWallZone(WallDefinition wall, double x, double y, double z,
                                            double clearance) {
         double safeClearance = Math.max(0.0, clearance);

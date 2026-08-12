@@ -105,9 +105,8 @@ public final class BoundaryListener implements Listener {
                 Location anchor = lastSafeWallLocations.get(player.getUniqueId());
                 if (Geometry.isWithinWallZone(wall, from.getX(), from.getY(), from.getZ(), wallClearance())
                     && isUsableAnchor(anchor, from)) {
-                    double anchorSide = Geometry.signedDistance(wall, anchor.getX(), anchor.getZ());
-                    double destinationSide = Geometry.signedDistance(wall, to.getX(), to.getZ());
-                    if (Math.abs(anchorSide) > 1.0e-6 && anchorSide * destinationSide < 0.0) return wall;
+                    if (Geometry.isOppositeSide(wall, anchor.getX(), anchor.getZ(),
+                        to.getX(), to.getZ())) return wall;
                 }
                 if (Geometry.collides(wall,
                     from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), wallClearance())) {

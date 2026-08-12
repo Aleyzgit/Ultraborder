@@ -2,6 +2,25 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.5 - 2026-08-12
+
+### Added
+
+- Added persistent safe-side tracking for every moving non-player entity, not only players.
+- Added a generic side-lock check shared by pigs, horses, camels, striders, boats, minecarts, and other mounts or vehicles.
+
+### Fixed
+
+- Prevented saddled pigs controlled with a Carrot on a Stick from crossing custom walls.
+- Prevented mount desynchronization from turning a tiny position already beyond the wall into an accepted movement away from it.
+- Mounts and all passengers are now restored to the last position outside the complete wall collision zone.
+- Living-entity movement receives both an immediate corrected destination and a next-tick passenger-retaining correction.
+- The same protection is applied to vehicle movement, entity teleports, and fallback-tracked non-living entities.
+
+### Preserved
+
+- Both wall sides remain playable; each entity is bound only to the side from which it approached the wall.
+
 ## 1.2.4 - 2026-08-12
 
 ### Fixed
