@@ -176,7 +176,8 @@ public final class BoundaryListener implements Listener {
     private static boolean restrictedWallTeleport(PlayerTeleportEvent event) {
         String cause = event.getCause().name();
         return cause.equals("ENDER_PEARL") || cause.equals("CHORUS_FRUIT")
-            || cause.equals("CONSUMABLE_EFFECT");
+            || cause.equals("CONSUMABLE_EFFECT") || cause.equals("DISMOUNT")
+            || cause.equals("EXIT_BED");
     }
 
     private boolean managedVehicle(Player player) {

@@ -92,6 +92,8 @@ public final class DismountSafetyListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         if (correctingTeleports.contains(event.getPlayer().getUniqueId())) return;
+        String cause = event.getCause().name();
+        if (cause.equals("DISMOUNT") || cause.equals("EXIT_BED")) return;
         pendingChecks.remove(event.getPlayer().getUniqueId());
         safetyAnchors.remove(event.getPlayer().getUniqueId());
     }

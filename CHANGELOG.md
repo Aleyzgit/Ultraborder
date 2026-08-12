@@ -2,6 +2,20 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.4 - 2026-08-12
+
+### Fixed
+
+- Prevented boats facing a wall from placing their passenger on the opposite side during dismount.
+- Dismount and bed-exit teleports are now treated as physical wall movement and validated before Minecraft applies their destination.
+- Automatic `DISMOUNT` and `EXIT_BED` teleports no longer cancel the immediate and delayed safe-side checks.
+- The fix applies generically to boats, minecarts, horses, pigs, camels, striders, and other mounts.
+
+### Preserved
+
+- Players can still dismount normally when Minecraft selects a destination on their current side of the wall.
+- Intentional administrative and plugin teleports retain their existing behavior.
+
 ## 1.2.3 - 2026-08-11
 
 ### Added

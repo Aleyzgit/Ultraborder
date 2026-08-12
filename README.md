@@ -109,6 +109,8 @@ Creative players, Spectators, and players with `ultraborder.bypass` retain their
 
 Ender Pearl and Chorus Fruit teleports are treated as physical survival movement and are blocked by walls. Intentional plugin, command, portal, Creative, Spectator, and permission-bypass teleports retain their previous behavior.
 
+Minecraft's automatic dismount and bed-exit position changes are also treated as physical movement. If Minecraft selects a position across a wall, UltraBorder replaces it with the player's stored safe-side position before the teleport is applied and keeps the delayed validation active.
+
 ## Commands
 
 ```text
