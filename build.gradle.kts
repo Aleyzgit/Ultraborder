@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "de.ultraborder"
-version = "1.2.5"
+version = "1.2.6"
 
 repositories {
     mavenCentral()

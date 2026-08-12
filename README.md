@@ -8,7 +8,7 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - Any number of named straight or diagonal walls per world.
 - Finite or infinite width and finite or full-world height.
 - Two-sided wall collision for normal movement in Survival and Adventure mode.
-- Creative and Spectator players may pass through walls, and teleports may cross them in every game mode.
+- Walls act as authoritative two-sided hard borders in every game mode. Use `/tp` or the explicit bypass permission to switch sides.
 - Fast vehicles are returned inside the world border without intentionally ejecting their passengers.
 - Optional prevention and correction of non-player entities outside the world border.
 - Two-sided collision and knockback for players, vehicles, mounts, living entities, items, projectiles, and other moving entities at custom walls.
@@ -105,9 +105,9 @@ wall-physics:
 
 Survival and Adventure players cannot place entities such as boats or minecarts on the opposite side of a custom wall. Cross-wall mounting and entity interaction are cancelled. Boats, minecarts, pigs, horses, camels, striders, items, projectiles, and other moving entities are kept on their current side and pushed away from the wall. The continuous collision zone closes finite-wall endpoint gaps, including intersections with a world border. The player's safe side is captured before entering any mount or bed; immediate and delayed checks restore that side after dismounting or leaving the bed. This prevents boats, horses, pigs, beds, and similar position-changing mechanics from using an object inside the wall as a bridge. Pistons and dispensers are also prevented from moving or dispensing through a wall.
 
-Creative players, Spectators, and players with `ultraborder.bypass` retain their wall bypass. Intentional administrative and plugin teleports across custom walls remain allowed.
+Creative and Spectator movement obeys custom walls. Players with `ultraborder.bypass` retain an explicit administrative bypass.
 
-Ender Pearl and Chorus Fruit teleports are treated as physical survival movement and are blocked by walls. Intentional plugin, command, portal, Creative, Spectator, and permission-bypass teleports retain their previous behavior.
+Ender Pearls, Chorus Fruit, portals, plugin teleports, dismounts, and other non-command position changes are treated as physical movement and cannot switch wall sides. A successful `/tp` command updates the player's assigned wall side. Players with `ultraborder.bypass` are exempt.
 
 Minecraft's automatic dismount and bed-exit position changes are also treated as physical movement. If Minecraft selects a position across a wall, UltraBorder replaces it with the player's stored safe-side position before the teleport is applied and keeps the delayed validation active.
 

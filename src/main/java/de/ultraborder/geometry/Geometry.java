@@ -92,6 +92,19 @@ public final class Geometry {
         return Math.abs(anchorSide) > EPSILON && anchorSide * destinationSide < 0.0;
     }
 
+    public static Point2 clampToWallSide(WallDefinition wall, double x, double z,
+                                         double side, double clearance) {
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        double length = Math.hypot(dx, dz);
+        if (length < EPSILON) return new Point2(x, z);
+        double direction = side < 0.0 ? -1.0 : 1.0;
+        double distance = signedDistance(wall, x, z) * direction;
+        double correction = Math.max(0.0, Math.max(0.0, clearance) - distance);
+        return new Point2(x + (-dz / length) * direction * correction,
+            z + (dx / length) * direction * correction);
+    }
+
     public static boolean isWithinWallZone(WallDefinition wall, double x, double y, double z,
                                            double clearance) {
         double safeClearance = Math.max(0.0, clearance);

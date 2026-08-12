@@ -5,7 +5,6 @@ import de.ultraborder.geometry.Geometry;
 import de.ultraborder.model.BorderDefinition;
 import de.ultraborder.model.WallDefinition;
 import de.ultraborder.storage.BorderStore;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -44,7 +43,9 @@ public final class BoundaryListener implements Listener {
         WallDefinition collision = samePosition(event.getFrom(), destination)
             ? null : wallCollision(player, event.getFrom(), destination, true);
         if (collision != null) {
-            event.setTo(event.getFrom());
+            destination = clampToPlayerSide(player, collision, event.getFrom(), destination);
+            if (borderBlocksDestination(destination)) destination = clampInsideBorder(destination);
+            event.setTo(destination);
             repel(player, collision, event.getFrom(), destination);
         } else if (clampedToBorder) {
             event.setTo(destination);
@@ -65,8 +66,7 @@ public final class BoundaryListener implements Listener {
             event.setCancelled(true);
             return;
         }
-        if (restrictedWallTeleport(event)
-            && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+        if (restrictedWallTeleport(event)) {
             ensureSafeAnchor(player, event.getFrom());
             WallDefinition collision = wallCollision(player, event.getFrom(), event.getTo(), false);
             if (collision != null) {
@@ -98,8 +98,7 @@ public final class BoundaryListener implements Listener {
 
     private WallDefinition wallCollision(Player player, Location from, Location to, boolean skipMountedPlayer) {
         if (from.getWorld() != to.getWorld()) return null;
-        if ((!skipMountedPlayer || !player.isInsideVehicle())
-            && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR) {
+        if (!skipMountedPlayer || !player.isInsideVehicle()) {
             for (WallDefinition wall : store.walls(to.getWorld().getName())) {
                 if (!wall.enabled()) continue;
                 Location anchor = lastSafeWallLocations.get(player.getUniqueId());
@@ -127,6 +126,20 @@ public final class BoundaryListener implements Listener {
         velocity.setX(velocity.getX() + normal.x() * addition);
         velocity.setZ(velocity.getZ() + normal.z() * addition);
         player.setVelocity(velocity);
+    }
+
+    private Location clampToPlayerSide(Player player, WallDefinition wall, Location from, Location attempted) {
+        Location anchor = lastSafeWallLocations.get(player.getUniqueId());
+        double side = isUsableAnchor(anchor, from)
+            ? Geometry.signedDistance(wall, anchor.getX(), anchor.getZ())
+            : Geometry.signedDistance(wall, from.getX(), from.getZ());
+        if (Math.abs(side) < 1.0e-9) side = -Geometry.signedDistance(wall, attempted.getX(), attempted.getZ());
+        Geometry.Point2 point = Geometry.clampToWallSide(wall, attempted.getX(), attempted.getZ(),
+            side, wallClearance());
+        Location safe = attempted.clone();
+        safe.setX(point.x());
+        safe.setZ(point.z());
+        return safe;
     }
 
     private double wallClearance() {
@@ -173,10 +186,7 @@ public final class BoundaryListener implements Listener {
     }
 
     private static boolean restrictedWallTeleport(PlayerTeleportEvent event) {
-        String cause = event.getCause().name();
-        return cause.equals("ENDER_PEARL") || cause.equals("CHORUS_FRUIT")
-            || cause.equals("CONSUMABLE_EFFECT") || cause.equals("DISMOUNT")
-            || cause.equals("EXIT_BED");
+        return !event.getCause().name().equals("COMMAND");
     }
 
     private boolean managedVehicle(Player player) {

@@ -2,6 +2,25 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.6 - 2026-08-12
+
+### Added
+
+- Added an authoritative two-sided hard-border mode for every custom wall.
+- Added world-border-style position clamping that keeps players at the configured clearance on their assigned side.
+
+### Changed
+
+- Each player and entity is assigned to the side from which it approaches a wall; neither side is globally considered inside or outside.
+- Physical movement, mounts, vehicles, Ender Pearls, Chorus Fruit, portals, beds, dismounts, and non-command teleports can no longer change the assigned side.
+- A successful `/tp` command updates the player's assigned side and is the normal way to cross a wall.
+- Creative and Spectator movement now obeys hard walls. The explicit `ultraborder.bypass` permission remains available for administrative exceptions.
+
+### Fixed
+
+- Removed the remaining overlap state where repeated movement inside the collision zone could eventually select the opposite side.
+- Wall collision now corrects the destination to the assigned side instead of only cancelling or rolling back a single movement event.
+
 ## 1.2.5 - 2026-08-12
 
 ### Added

@@ -4,7 +4,6 @@ import de.ultraborder.geometry.Geometry;
 import de.ultraborder.model.BorderDefinition;
 import de.ultraborder.model.WallDefinition;
 import de.ultraborder.storage.BorderStore;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -129,9 +128,7 @@ public final class WallProtectionListener implements Listener {
     }
 
     public static boolean canBypass(Player player) {
-        return player.hasPermission("ultraborder.bypass")
-            || player.getGameMode() == GameMode.CREATIVE
-            || player.getGameMode() == GameMode.SPECTATOR;
+        return player.hasPermission("ultraborder.bypass");
     }
 
     private static Location center(Block block) {

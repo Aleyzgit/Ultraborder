@@ -73,6 +73,16 @@ class GeometryTest {
         assertFalse(Geometry.isOppositeSide(wall, 5, 1, 5, 0.05));
     }
 
+    @Test void clampsToAssignedSideLikeATwoSidedWorldBorder() {
+        WallDefinition wall = wall(false, true);
+        Geometry.Point2 positive = Geometry.clampToWallSide(wall, 5, -2, 1, 0.41);
+        assertEquals(5, positive.x(), 1.0e-9);
+        assertEquals(0.41, positive.z(), 1.0e-9);
+        Geometry.Point2 negative = Geometry.clampToWallSide(wall, 5, 2, -1, 0.41);
+        assertEquals(5, negative.x(), 1.0e-9);
+        assertEquals(-0.41, negative.z(), 1.0e-9);
+    }
+
     @Test void finiteHeightAllowsMovementAboveWall() {
         WallDefinition wall = new WallDefinition("test", "world", 0, 50, 0, 10, 70, 0, false, false, true);
         assertTrue(Geometry.crosses(wall, 5, 60, -2, 5, 60, 2));
