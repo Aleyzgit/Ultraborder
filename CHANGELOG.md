@@ -2,6 +2,24 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.7 - 2026-08-12
+
+### Added
+
+- Added immediate safe-side capture when a player mounts any rideable entity or enters any vehicle near a custom wall.
+- Added an authoritative every-tick wall check for complete mount and passenger stacks.
+
+### Fixed
+
+- Prevented player-controlled saddled pigs from crossing a custom wall even when the pig's normal movement event is delayed or omitted by the server.
+- Closed the one-tick mount window that could occur when mounting and accelerating toward a wall immediately.
+- Boats, minecarts, horses, pigs, camels, striders, and other occupied entities are now restored together to their last safe side.
+
+### Preserved
+
+- Custom walls remain two-sided: entities may live on either side, but physical movement cannot switch sides.
+- Successful player `/tp` commands remain the intended way to move a player across a wall.
+
 ## 1.2.6 - 2026-08-12
 
 ### Added

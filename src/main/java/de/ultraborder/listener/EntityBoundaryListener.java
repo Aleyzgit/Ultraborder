@@ -16,8 +16,10 @@ import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
+import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -75,6 +77,16 @@ public final class EntityBoundaryListener implements Listener {
         protectMovingEntity(event.getVehicle(), event.getFrom(), event.getTo());
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMount(EntityMountEvent event) {
+        beginWallTracking(event.getMount());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleEnter(VehicleEnterEvent event) {
+        beginWallTracking(event.getVehicle());
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLivingEntityMove(EntityMoveEvent event) {
         if (event.getEntity() instanceof Player) return;
@@ -119,7 +131,7 @@ public final class EntityBoundaryListener implements Listener {
     }
 
     private void scanLoadedEntities() {
-        scanNonLivingWallEntities();
+        scanWallMountsAndEntities();
         if (!containmentEnabled()) return;
         long interval = Math.max(1L, plugin.getConfig().getLong(CONFIG_ROOT + ".scan-interval-ticks", 10L));
         if (++scanTicks % interval != 0L) return;
@@ -137,34 +149,50 @@ public final class EntityBoundaryListener implements Listener {
         }
     }
 
-    private void scanNonLivingWallEntities() {
-        if (!plugin.getConfig().getBoolean("wall-physics.track-non-living-entities", true)) {
-            lastWallLocations.clear();
-            return;
-        }
+    private void scanWallMountsAndEntities() {
+        boolean trackNonLiving = plugin.getConfig().getBoolean("wall-physics.track-non-living-entities", true);
         Set<UUID> seen = new HashSet<>();
         for (World world : Bukkit.getWorlds()) {
             boolean hasWalls = store.walls(world.getName()).stream().anyMatch(WallDefinition::enabled);
             if (!hasWalls) continue;
             for (Entity entity : world.getEntities()) {
-                if (entity instanceof Player || entity instanceof LivingEntity || entity instanceof Vehicle
-                    || entity.getVehicle() != null || !entity.isValid() || correcting.contains(entity.getUniqueId())
+                boolean mountedRoot = !entity.getPassengers().isEmpty();
+                boolean mustTickTrack = mountedRoot || entity instanceof Vehicle
+                    || (trackNonLiving && !(entity instanceof LivingEntity));
+                if (!mustTickTrack || entity instanceof Player || entity.getVehicle() != null
+                    || !entity.isValid() || correcting.contains(entity.getUniqueId())
                     || hasWallBypassPassenger(entity)) continue;
                 UUID id = entity.getUniqueId();
                 seen.add(id);
                 Location current = entity.getLocation().clone();
-                Location previous = lastWallLocations.put(id, current);
-                if (previous == null || previous.getWorld() != current.getWorld()) continue;
-                WallDefinition wall = collidingWall(entity, previous, current);
-                if (wall == null) {
+                Location previous = lastWallLocations.get(id);
+                if (previous == null || previous.getWorld() != current.getWorld()) {
+                    lastWallLocations.put(id, current);
                     rememberSafeWallLocation(entity, current);
                     continue;
                 }
-                lastWallLocations.put(id, previous.clone());
-                returnFromWall(entity, wall, safeWallLocation(entity, previous), current);
+                WallDefinition wall = collidingWall(entity, previous, current);
+                if (wall == null) {
+                    lastWallLocations.put(id, current);
+                    rememberSafeWallLocation(entity, current);
+                    continue;
+                }
+                Location safe = safeWallLocation(entity, previous);
+                lastWallLocations.put(id, safe.clone());
+                returnFromWall(entity, wall, safe, current);
             }
         }
         lastWallLocations.keySet().retainAll(seen);
+    }
+
+    private void beginWallTracking(Entity entity) {
+        Entity root = entity;
+        while (root.getVehicle() != null) root = root.getVehicle();
+        if (root instanceof Player || !root.isValid()) return;
+        Location current = root.getLocation().clone();
+        lastWallLocations.put(root.getUniqueId(), current);
+        ensureSafeWallAnchor(root, current, current, wallMargin(root));
+        rememberSafeWallLocation(root, current);
     }
 
     private void returnInside(Entity entity, Location destination) {
