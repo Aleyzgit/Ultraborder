@@ -34,6 +34,19 @@ public final class Geometry {
         return new Point2(border.centerX() + dx * scale, border.centerZ() + dz * scale);
     }
 
+    public static double distanceToBorderBoundary(BorderDefinition border, double x, double z) {
+        double dx = Math.abs(x - border.centerX());
+        double dz = Math.abs(z - border.centerZ());
+        if (border.shape() == BorderShape.CIRCLE) {
+            return Math.abs(Math.hypot(dx, dz) - border.radius());
+        }
+        if (dx <= border.radius() && dz <= border.radius()) {
+            return border.radius() - Math.max(dx, dz);
+        }
+        return Math.hypot(Math.max(0.0, dx - border.radius()),
+            Math.max(0.0, dz - border.radius()));
+    }
+
     public record Point2(double x, double z) {}
 
     public static boolean collides(WallDefinition wall,
@@ -82,6 +95,16 @@ public final class Geometry {
         double length = Math.hypot(dx, dz);
         if (length < EPSILON) return 0.0;
         return cross(dx, dz, x - wall.x1(), z - wall.z1()) / length;
+    }
+
+    public static double distanceToWall(WallDefinition wall, double x, double y, double z) {
+        if (!wall.infiniteHeight()) {
+            double minY = Math.min(wall.y1(), wall.y2());
+            double maxY = Math.max(wall.y1(), wall.y2()) + 1.0;
+            if (y < minY) return Math.hypot(minY - y, horizontalDistanceToWall(wall, x, z));
+            if (y > maxY) return Math.hypot(y - maxY, horizontalDistanceToWall(wall, x, z));
+        }
+        return horizontalDistanceToWall(wall, x, z);
     }
 
     public static boolean isOppositeSide(WallDefinition wall,
@@ -185,6 +208,18 @@ public final class Geometry {
         double length = Math.hypot(dx, dz);
         if (length < EPSILON) return 0.0;
         return ((x - wall.x1()) * dx + (z - wall.z1()) * dz) / length;
+    }
+
+    private static double horizontalDistanceToWall(WallDefinition wall, double x, double z) {
+        if (wall.infiniteWidth()) return Math.abs(signedDistance(wall, x, z));
+        double dx = wall.x2() - wall.x1();
+        double dz = wall.z2() - wall.z1();
+        double lengthSquared = dx * dx + dz * dz;
+        if (lengthSquared < EPSILON) return Math.hypot(x - wall.x1(), z - wall.z1());
+        double t = clamp(((x - wall.x1()) * dx + (z - wall.z1()) * dz) / lengthSquared, 0.0, 1.0);
+        double closestX = wall.x1() + dx * t;
+        double closestZ = wall.z1() + dz * t;
+        return Math.hypot(x - closestX, z - closestZ);
     }
 
     private static double clamp(double value, double min, double max) {

@@ -2,6 +2,26 @@
 
 All notable changes to the UltraBorder server plugin are documented in this file.
 
+## 1.2.8 - 2026-08-16
+
+### Added
+
+- Added configurable Nether-portal protection around custom walls and world borders.
+- Added Overworld-to-Nether coordinate projection using the vanilla 8:1 scale, so a boundary in either dimension also protects its corresponding portal location in the linked dimension.
+- Added independent switches for blocking portal creation and portal use, with a configurable safety radius that defaults to five blocks.
+- Added the same portal-route validation for players, entities, vehicles, and mounted passenger stacks.
+
+### Fixed
+
+- Prevented Nether portal search and automatic paired-portal creation from selecting a destination across a custom wall.
+- Prevented existing portals near a wall or world-border edge from being used as a boundary bypass.
+- Prevented creating an Overworld portal at coordinates that map too close to a Nether boundary, and vice versa.
+
+### Preserved
+
+- The `ultraborder.bypass` permission remains an explicit administrative exception for portal use.
+- End portals and End platform creation are unaffected.
+
 ## 1.2.7 - 2026-08-12
 
 ### Added

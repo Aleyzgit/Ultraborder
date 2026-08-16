@@ -15,6 +15,7 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 - Post-dismount validation prevents rapid mount, dismount, and sneak timing from leaving players beyond a wall or world border.
 - Ender Pearl and Chorus Fruit teleports cannot cross or land inside custom walls.
 - Piston and dispenser actions cannot move content across custom walls.
+- Nether portals cannot be created or used within a configurable radius of a wall or world-border edge, including the corresponding 8:1-scaled location in the linked dimension.
 - Bypass permission: `ultraborder.bypass`.
 - With the client mod: GPU-rendered surfaces using Minecraft's animated vanilla world-border texture and rendering pipeline.
 - Rendering up to the client's effective render distance, independent of entity distance and particles.
@@ -112,6 +113,21 @@ Ender Pearls, Chorus Fruit, portals, plugin teleports, dismounts, and other non-
 Minecraft's automatic dismount and bed-exit position changes are also treated as physical movement. If Minecraft selects a position across a wall, UltraBorder replaces it with the player's stored safe-side position before the teleport is applied and keeps the delayed validation active.
 
 Every moving entity also maintains its own last safe wall-side position. If a ridden pig, horse, camel, strider, boat, minecart, or another entity is reported slightly beyond the wall because of movement desynchronization, UltraBorder restores the entire mount and passenger stack to the last position outside the collision zone.
+
+## Nether Portal Protection
+
+UltraBorder checks both ends of every Overworld-to-Nether portal route. Coordinates are projected with Minecraft's vanilla 8:1 scale, so a wall or border in the Nether also protects its corresponding Overworld portal location and vice versa. Portal search may not relocate a destination across a wall. Existing portals, automatic paired portals, players, entities, vehicles, and mounted passengers use the same checks.
+
+```yaml
+portal-protection:
+  enabled: true
+  safety-radius: 5.0
+  block-creation: true
+  block-use: true
+  blocked-message: "§cNether portals cannot be created or used near an UltraBorder wall or border."
+```
+
+The radius is measured in blocks in the dimension containing the protected boundary. End portals are not affected. Players with `ultraborder.bypass` may still use protected Nether portals for administrative purposes.
 
 ## Commands
 

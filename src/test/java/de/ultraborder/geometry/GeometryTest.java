@@ -105,6 +105,21 @@ class GeometryTest {
         assertTrue(Geometry.isInside(square, result.x(), result.z(), 2));
     }
 
+    @Test void measuresDistanceToFiniteAndInfiniteWalls() {
+        assertEquals(2, Geometry.distanceToWall(wall(false, true), 5, 64, 2), 1.0e-9);
+        assertEquals(2, Geometry.distanceToWall(wall(false, true), 12, 64, 0), 1.0e-9);
+        assertEquals(0, Geometry.distanceToWall(wall(true, true), 12, 64, 0), 1.0e-9);
+    }
+
+    @Test void measuresDistanceToCircleAndSquareBorderBoundaries() {
+        BorderDefinition circle = new BorderDefinition("world", BorderShape.CIRCLE, 0, 0, 10, true);
+        BorderDefinition square = circle.withShape(BorderShape.SQUARE);
+        assertEquals(2, Geometry.distanceToBorderBoundary(circle, 8, 0), 1.0e-9);
+        assertEquals(2, Geometry.distanceToBorderBoundary(circle, 12, 0), 1.0e-9);
+        assertEquals(1, Geometry.distanceToBorderBoundary(square, 9, 3), 1.0e-9);
+        assertEquals(Math.sqrt(8), Geometry.distanceToBorderBoundary(square, 12, 12), 1.0e-9);
+    }
+
     private static WallDefinition wall(boolean infiniteWidth, boolean infiniteHeight) {
         return new WallDefinition("test", "world", 0, 0, 0, 10, 100, 0, infiniteWidth, infiniteHeight, true);
     }

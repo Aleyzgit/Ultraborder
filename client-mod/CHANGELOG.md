@@ -2,6 +2,13 @@
 
 All notable changes to the UltraBorder Fabric client mod are documented in this file.
 
+## 1.2.8 - 2026-08-16
+
+### Changed
+
+- Synchronized the Fabric client version with the UltraBorder 1.2.8 server portal-protection release.
+- No client-side rendering or network protocol changes were required.
+
 ## 1.2.7 - 2026-08-12
 
 ### Changed
