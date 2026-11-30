@@ -26,7 +26,7 @@ UltraBorder is a server plugin with an optional Fabric client mod. It supports c
 
 ## Compatibility
 
-- Server: one JAR supports Paper and Purpur on Minecraft 1.21.x, 26.1.x, and 26.2. It uses the 1.21 Bukkit API baseline and remains forward-compatible with the newer server lines.
+- Server: one JAR supports Paper and Purpur on Minecraft 1.21.x, 26.1.x, 26.2, and 26.3. It uses the 1.21 Bukkit API baseline and remains forward-compatible with the newer server lines.
 - Spigot and Bukkit-derived servers may work because the implementation uses Bukkit API classes, but they are not part of the tested release matrix.
 - Client mod: separate Fabric builds are provided for Minecraft 1.21.11, 26.1.x, 26.2, and 26.3. Install the artifact matching the client's Minecraft release line.
 - Minecraft 26.x client builds require Java 25. The 1.21 client build requires Java 21.
