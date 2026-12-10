@@ -6,8 +6,8 @@ import de.ultraborder.client.model.BorderData;
 import de.ultraborder.client.model.BorderState;
 import de.ultraborder.client.model.WallData;
 import de.ultraborder.client.v26.UltraBorderClient26;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.WorldBorderRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -24,10 +24,10 @@ public final class VanillaBorderGpuRenderer26 {
     private VanillaBorderGpuRenderer26() {}
 
     public static void register() {
-        LevelRenderEvents.END_MAIN.register(context -> render(context.poseStack(), context.submitNodeCollector()));
+        BorderRenderEvents26.register();
     }
 
-    private static void render(PoseStack poseStack, net.minecraft.client.renderer.SubmitNodeCollector collector) {
+    static void render(PoseStack poseStack, SubmitNodeCollector collector) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null || client.player == null) return;
         BorderState state = UltraBorderClient26.STATE.get();
