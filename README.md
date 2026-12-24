@@ -141,6 +141,7 @@ The radius is measured in blocks in the dimension containing the protected bound
 
 /ub pos1 [x y z]
 /ub pos2 [x y z]
+/ub selection
 /ub wall create <name> [infiniteWidth] [infiniteHeight]
 /ub wall center <name> <x> <z>
 /ub wall infinitewidth <name> <true|false>
@@ -154,6 +155,8 @@ The radius is measured in blocks in the dimension containing the protected bound
 ```
 
 Running `/ub pos1` or `/ub pos2` without coordinates uses the player's current position. For walls with finite height, the two Y coordinates define the lower and upper edges.
+
+Run `/ub selection` to review both endpoints and see which step comes next before creating a wall.
 
 ## Permissions
 
