@@ -37,6 +37,7 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
             switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "pos1" -> setPosition(sender, true, args);
                 case "pos2" -> setPosition(sender, false, args);
+                case "selection" -> showSelection(sender, args);
                 case "border" -> border(sender, args);
                 case "wall" -> wall(sender, args);
                 case "modrequired" -> {
@@ -58,8 +59,29 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
         else if (args.length == 4) location = new Location(player.getWorld(), number(args[1], "X"), number(args[2], "Y"), number(args[3], "Z"));
         else throw new IllegalArgumentException("Syntax: /ub pos" + (first ? "1" : "2") + " [x y z]");
         Selection old = selections.getOrDefault(player.getUniqueId(), new Selection(null, null));
-        selections.put(player.getUniqueId(), first ? new Selection(location, old.pos2()) : new Selection(old.pos1(), location));
+        Selection selection = first ? new Selection(location, old.pos2()) : new Selection(old.pos1(), location);
+        selections.put(player.getUniqueId(), selection);
         success(sender, "Pos" + (first ? "1" : "2") + " gesetzt: " + format(location));
+        sender.sendMessage(PREFIX + selectionHint(selection));
+    }
+
+    private void showSelection(CommandSender sender, String[] args) {
+        requireLength(args, 1, "/ub selection");
+        Player player = requirePlayer(sender);
+        Selection selection = selections.getOrDefault(player.getUniqueId(), new Selection(null, null));
+        sender.sendMessage(PREFIX + "Pos1: §f" + (selection.pos1() == null ? "nicht gesetzt" : format(selection.pos1())));
+        sender.sendMessage(PREFIX + "Pos2: §f" + (selection.pos2() == null ? "nicht gesetzt" : format(selection.pos2())));
+        sender.sendMessage(PREFIX + selectionHint(selection));
+    }
+
+    private static String selectionHint(Selection selection) {
+        if (selection.pos1() == null && selection.pos2() == null) return "Setze die Endpunkte mit /ub pos1 und /ub pos2.";
+        if (selection.pos1() == null) return "Setze den fehlenden Endpunkt mit /ub pos1.";
+        if (selection.pos2() == null) return "Setze den fehlenden Endpunkt mit /ub pos2.";
+        if (!selection.pos1().getWorld().equals(selection.pos2().getWorld())) {
+            return "§eSetze beide Endpunkte in derselben Welt.";
+        }
+        return "Auswahl bereit. Erstelle die Wand mit /ub wall create <name>.";
     }
 
     private void border(CommandSender sender, String[] args) {
@@ -161,7 +183,8 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§b§lUltraBorder §7– Befehle");
         sender.sendMessage("§f/ub border create <circle|square> <radius> [x z]");
         sender.sendMessage("§f/ub border <center x z|radius r|shape form|info|delete>");
-        sender.sendMessage("§f/ub pos1 [x y z] §7und §f/ub pos2 [x y z]");
+        sender.sendMessage("§f/ub pos1 [x y z] §7und §f/ub pos2 [x y z] §7– Endpunkte setzen");
+        sender.sendMessage("§f/ub selection §7– Endpunkte und nächsten Schritt anzeigen");
         sender.sendMessage("§f/ub wall create <name> [infiniteWidth] [infiniteHeight]");
         sender.sendMessage("§f/ub modrequired <true|false>");
         sender.sendMessage("§f/ub wall <center name x z|infinitewidth name bool|infiniteheight name bool|info name|list|delete name>");
@@ -182,8 +205,9 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 0) return List.of();
         List<String> choices = new ArrayList<>();
-        if (args.length == 1) choices.addAll(List.of("help", "pos1", "pos2", "border", "wall", "modrequired", "reload"));
+        if (args.length == 1) choices.addAll(List.of("help", "pos1", "pos2", "selection", "border", "wall", "modrequired", "reload"));
         else if (args.length == 2 && args[0].equalsIgnoreCase("modrequired")) choices.addAll(List.of("true", "false"));
         else if (args.length == 2 && args[0].equalsIgnoreCase("border")) choices.addAll(List.of("create", "center", "radius", "shape", "info", "delete"));
         else if (args.length == 2 && args[0].equalsIgnoreCase("wall")) choices.addAll(List.of("create", "center", "infinitewidth", "infiniteheight", "info", "list", "delete"));
