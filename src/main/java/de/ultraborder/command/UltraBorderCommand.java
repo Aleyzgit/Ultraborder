@@ -37,7 +37,7 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
             switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "pos1" -> setPosition(sender, true, args);
                 case "pos2" -> setPosition(sender, false, args);
-                case "selection" -> showSelection(sender, args);
+                case "selection" -> selection(sender, args);
                 case "border" -> border(sender, args);
                 case "wall" -> wall(sender, args);
                 case "modrequired" -> {
@@ -65,8 +65,14 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(PREFIX + selectionHint(selection));
     }
 
-    private void showSelection(CommandSender sender, String[] args) {
-        requireLength(args, 1, "/ub selection");
+    private void selection(CommandSender sender, String[] args) {
+        if (args.length == 2 && args[1].equalsIgnoreCase("clear")) {
+            Player player = requirePlayer(sender);
+            selections.remove(player.getUniqueId());
+            success(sender, "Auswahl geleert. Setze die Endpunkte mit /ub pos1 und /ub pos2.");
+            return;
+        }
+        requireLength(args, 1, "/ub selection [clear]");
         Player player = requirePlayer(sender);
         Selection selection = selections.getOrDefault(player.getUniqueId(), new Selection(null, null));
         sender.sendMessage(PREFIX + "Pos1: §f" + (selection.pos1() == null ? "nicht gesetzt" : format(selection.pos1())));
@@ -185,6 +191,7 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§f/ub border <center x z|radius r|shape form|info|delete>");
         sender.sendMessage("§f/ub pos1 [x y z] §7und §f/ub pos2 [x y z] §7– Endpunkte setzen");
         sender.sendMessage("§f/ub selection §7– Endpunkte und nächsten Schritt anzeigen");
+        sender.sendMessage("§f/ub selection clear §7– Eigene Endpunkte zurücksetzen");
         sender.sendMessage("§f/ub wall create <name> [infiniteWidth] [infiniteHeight]");
         sender.sendMessage("§f/ub modrequired <true|false>");
         sender.sendMessage("§f/ub wall <center name x z|infinitewidth name bool|infiniteheight name bool|info name|list|delete name>");
@@ -208,6 +215,7 @@ public final class UltraBorderCommand implements CommandExecutor, TabCompleter {
         if (args.length == 0) return List.of();
         List<String> choices = new ArrayList<>();
         if (args.length == 1) choices.addAll(List.of("help", "pos1", "pos2", "selection", "border", "wall", "modrequired", "reload"));
+        else if (args.length == 2 && args[0].equalsIgnoreCase("selection") && sender instanceof Player) choices.add("clear");
         else if (args.length == 2 && args[0].equalsIgnoreCase("modrequired")) choices.addAll(List.of("true", "false"));
         else if (args.length == 2 && args[0].equalsIgnoreCase("border")) choices.addAll(List.of("create", "center", "radius", "shape", "info", "delete"));
         else if (args.length == 2 && args[0].equalsIgnoreCase("wall")) choices.addAll(List.of("create", "center", "infinitewidth", "infiniteheight", "info", "list", "delete"));
